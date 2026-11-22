@@ -17,6 +17,50 @@ test('GA4 remains gated to production and waits for consent', () => {
   assert.doesNotMatch(app, /googletagmanager\.com\/gtm\.js|GTM-MWQ554GB/);
 });
 
+const production = 'vietnamstephen.github.io';
+const measurementId = 'G-GX775Z6J31';
+for (const [hostname, id, choice, expected] of [
+  [production, measurementId, 'accepted', 1],
+  ['localhost', measurementId, 'accepted', 0],
+  ['127.0.0.1', measurementId, 'accepted', 0],
+  [production, '', 'accepted', 0],
+  [production, measurementId, 'rejected', 0],
+  [production, measurementId, null, 0],
+]) {
+  test(`GA4 injection count on ${hostname}, ID ${id || '(empty)'}, consent ${choice || '(unset)'}`, () => {
+    const scripts = [];
+    const window = { SEA_RISK: {}, I18N: { order: { en: 1 }, t: key => key } };
+    const banner = {
+      setAttribute() {},
+      querySelector: () => ({ addEventListener() {} }),
+    };
+    const document = {
+      createElement: tag => tag === 'script' ? { dataset: {} } : banner,
+      head: { appendChild: script => scripts.push(script) },
+      querySelector: selector => selector === 'script[data-sea-gtag]' &&
+        scripts.find(script => 'seaGtag' in script.dataset),
+      documentElement: { setAttribute() {} },
+      body: {
+        appendChild() {},
+        getAttribute: name => ({ 'data-page': 'country', 'data-country': 'th' })[name],
+      },
+      addEventListener() {},
+    };
+    // A shared country URL finishes consent initialization and redirects before weather rendering.
+    const context = {
+      window, document, URLSearchParams,
+      location: { hostname, search: '?lang=en&c=vn', hash: '', replace() {} },
+      localStorage: { getItem: key => key === 'sea_analytics_consent' ? choice : null },
+    };
+    const app = read('js/app.js').replace(`'${measurementId}'`, `'${id}'`);
+    for (let run = 0; run < 2; run++) {
+      vm.runInNewContext(app, context);
+      assert.deepEqual(scripts.map(script => script.src),
+        expected ? [`https://www.googletagmanager.com/gtag/js?id=${id}`] : []);
+    }
+  });
+}
+
 test('all five localized brand strings follow the approved spelling', () => {
   const i18n = read('js/i18n.js');
   assert.match(i18n, /'app\.title': \['椰途', '椰途 Yetu', '椰途 Yetu', '椰途 Yetu', '椰途 Yetu'\]/);

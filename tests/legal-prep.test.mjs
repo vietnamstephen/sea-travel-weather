@@ -54,6 +54,30 @@ const window = {};
 vm.runInNewContext(i18n, { window });
 const { dict } = window.I18N;
 
+test('the repository and GitHub workflows stay free of the retired documentation directory', () => {
+  assert.equal(fs.existsSync(new URL('../docs', import.meta.url)), false);
+  const workflows = new URL('../.github/workflows/', import.meta.url);
+  for (const file of fs.readdirSync(workflows, { recursive: true })) {
+    if (/\.ya?ml$/i.test(file)) {
+      assert.doesNotMatch(fs.readFileSync(new URL(file, workflows), 'utf8'), /\bdocs\//, file);
+    }
+  }
+});
+
+test('forecast, flood and trend translations stay free of product names', () => {
+  const prefixes = ['home.trend', 'country.trend', 'country.citiesHint', 'city.forecast',
+    'trip.noWeather', 'map.river', 'adv.flood', 'trend.'];
+  for (const prefix of prefixes) {
+    const keys = Object.keys(dict).filter(key => key.startsWith(prefix));
+    assert.ok(keys.length, `Missing translations for ${prefix}`);
+    for (const key of keys) {
+      for (const [language, index] of Object.entries(window.I18N.order)) {
+        assert.doesNotMatch(dict[key][index], /Trip Pack|行程包/i, `${key} (${language})`);
+      }
+    }
+  }
+});
+
 test('all five refund translations cover the three plans, full refunds and renewals', () => {
   const expected = [
     ['7 天', '1 个月', '1 年', '14 天', '全额退款', '续费'],
