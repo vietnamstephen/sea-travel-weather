@@ -20,11 +20,13 @@ test('consent defaults to denied and only loads GA after acceptance', () => {
 test('consent requests the analytics script only after the visitor accepts', () => {
   const requests = [];
   const clicks = {};
+  const events = [];
   const elements = new Map();
   const banner = {
     setAttribute() {},
     querySelector(selector) {
       if (!elements.has(selector)) elements.set(selector, {
+        setAttribute(name, value) { this[name] = value; },
         addEventListener(event, handler) { clicks[selector] = handler; }
       });
       return elements.get(selector);
@@ -33,21 +35,35 @@ test('consent requests the analytics script only after the visitor accepts', () 
   const document = {
     createElement: tag => tag === 'script' ? { dataset: {} } : banner,
     head: { appendChild: script => requests.push(new URL(script.src)) },
-    body: { appendChild() {} }, querySelector: () => null,
+    body: { appendChild() {} }, querySelector: selector => selector === 'script[data-sea-gtag]' && requests.length > 0,
     cookie: '', addEventListener() {}
   };
   const context = {
     document, window: {}, LANG: 'en', I: { t: key => key },
-    location: { hostname: 'vietnamstephen.github.io', pathname: '/' },
+    location: { hostname: 'vietnamstephen.github.io', pathname: '/', reload: () => events.push('reload') },
     localStorage: { getItem: () => null, setItem() {} },
     GA_MEASUREMENT_ID: 'test'
   };
+  context.window.gtag = (command, action, settings) => {
+    if (command === 'consent' && action === 'update') {
+      events.push([context.window['ga-disable-test'], { ...settings }]);
+    }
+  };
+  const denied = { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
   const init = app.slice(app.indexOf('  function initConsent()'), app.indexOf('  var esc ='));
   vm.runInNewContext(init + '\ninitConsent();', context);
+  for (const action of ['accept', 'reject']) {
+    assert.equal(elements.get('[data-consent-' + action + ']')['aria-label'], 'consent.' + action + 'Label');
+  }
   clicks['[data-consent-reject]']();
+  assert.deepEqual(events, [[true, denied]]);
   assert.equal(requests.filter(url => /(^|\.)(google-analytics|googletagmanager)\.com$/.test(url.hostname)).length, 0);
   clicks['[data-consent-accept]']();
   assert.deepEqual(requests.map(url => url.origin + url.pathname), ['https://www.googletagmanager.com/gtag/js']);
+  assert.equal(context.window['ga-disable-test'], false);
+  events.length = 0;
+  clicks['[data-consent-reject]']();
+  assert.deepEqual(events, [[true, denied], 'reload']);
 });
 
 const window = {};
@@ -129,4 +145,50 @@ test('localized user copy uses Trip Pack access wording and purchase links exist
   assert.match(pages, /payment-agreement/);
   assert.match(i18n, /"consent\.accept": \["接受", "Accept", "Chấp nhận", "ยอมรับ", "Terima"\]/);
   assert.match(i18n, /"consent\.reject": \["拒绝", "Reject", "Từ chối", "ปฏิเสธ", "Tolak"\]/);
+});
+
+test('legal and pricing SEO keeps each static canonical and description in all languages', () => {
+  const update = app.slice(app.indexOf('  function updateSeo()'), app.indexOf('  function buildNav()'));
+  for (const page of ['terms', 'privacy', 'refund', 'pricing']) {
+    const html = fs.readFileSync(new URL('../' + page + '.html', import.meta.url), 'utf8');
+    if (page === 'refund') assert.doesNotMatch(html, /noindex/i);
+    const href = html.match(/rel="canonical" href="([^"]+)"/)[1];
+    const content = html.match(/name="description" content="([^"]+)"/)[1];
+    assert.equal(href, 'https://vietnamstephen.github.io/sea-travel-weather/' + page + '.html');
+    for (const lang of Object.keys(window.I18N.order)) {
+      const t = key => window.I18N.t(key, lang);
+      const canonical = { href }, description = { content };
+      const document = { querySelector: selector => selector.startsWith('link') ? canonical : description };
+      vm.runInNewContext(update + '\nupdateSeo();', { PAGE: page, document, t });
+      assert.equal(document.title, t(page === 'pricing' ? 'pricing.title' : 'legal.' + page));
+      assert.equal(canonical.href, href);
+      assert.equal(description.content, content);
+      assert.notEqual(content, t('app.description'));
+    }
+  }
+});
+
+test('consent choices have translated accessible names and the same pill style', () => {
+  const css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const action of ['accept', 'reject']) {
+    assert.ok(app.includes('class="pill" data-consent-' + action));
+    const labels = dict['consent.' + action + 'Label'];
+    assert.equal(new Set(labels).size, 5);
+    labels.forEach((label, i) => assert.ok(label.startsWith(dict['consent.' + action][i])));
+  }
+  assert.match(css, /\.consent-banner button\{[^}]*min-height:44px/);
+  assert.match(css, /\[data-cookie-settings\]\{[^}]*min-height:44px/);
+  assert.doesNotMatch(css, /\.consent-banner button:first-child/);
+});
+
+test('local WorkBuddy files are excluded by the repository ignore rule', () => {
+  const ignore = fs.readFileSync(new URL('../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignore, /^\.workbuddy\/$/m);
+});
+
+test('plan labels are short and Vietnamese refund links use the policy title', () => {
+  assert.deepEqual(Array.from(dict['pricing.tripPackShort']), ['行程包', 'Trip Pack', 'Gói Hành trình', 'แพ็กเดินทาง', 'Paket Perjalanan']);
+  for (const key of ['legal.refund', 'pricing.agreementRefund']) {
+    assert.equal(dict[key][window.I18N.order.vi], 'Chính sách hoàn tiền');
+  }
 });

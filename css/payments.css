@@ -21,7 +21,7 @@ body[data-page="pricing"] { --payment-accent: var(--blue); }
 .payment-pass, .payment-comparison, .payment-faq, .payment-cta { margin: 20px 0; }
 .payment-pass > div:first-child { flex: 1 1 220px; }
 .payment-table { table-layout: fixed; }
-.payment-table th:first-child { width: 54%; }
+.payment-table colgroup:first-child { width: 36%; }
 .payment-table th, .payment-table td { overflow-wrap: anywhere; }
 .payment-faq details { padding: 14px 0; border-bottom: 1px solid var(--line); }
 .payment-faq summary { cursor: pointer; font-weight: 600; }

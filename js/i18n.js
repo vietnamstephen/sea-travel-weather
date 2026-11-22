@@ -471,11 +471,13 @@
     "legal.draft": ["草稿·待审", "Draft – pending review", "Bản nháp – chờ duyệt", "ฉบับร่าง – รอการตรวจสอบ", "Draf – menunggu tinjauan"],
     "legal.terms": ["服务条款", "Terms of service", "Điều khoản dịch vụ", "ข้อกำหนดบริการ", "Ketentuan layanan"],
     "legal.privacy": ["隐私政策", "Privacy policy", "Chính sách bảo mật", "นโยบายความเป็นส่วนตัว", "Kebijakan privasi"],
-    "legal.refund": ["退款政策", "Refund policy", "Hoàn tiền", "นโยบายคืนเงิน", "Kebijakan pengembalian dana"]
+    "legal.refund": ["退款政策", "Refund policy", "Chính sách hoàn tiền", "นโยบายคืนเงิน", "Kebijakan pengembalian dana"]
   };
 
   Object.assign(DICT, {
     "consent.copy": ["我们使用 Cookie 衡量访问情况。拒绝后不会加载 Google Analytics。", "We use cookies to understand site visits. Google Analytics stays off if you reject.", "Chúng tôi dùng cookie để thống kê lượt truy cập. Google Analytics sẽ không chạy nếu bạn từ chối.", "เราใช้คุกกี้เพื่อวัดการเข้าชม หากปฏิเสธ Google Analytics จะไม่ทำงาน", "Kami menggunakan cookie untuk memahami kunjungan. Google Analytics tidak dimuat jika Anda menolak."],
+    "consent.acceptLabel": ["接受分析 Cookie", "Accept analytics cookies", "Chấp nhận cookie phân tích", "ยอมรับคุกกี้วิเคราะห์", "Terima cookie analitik"],
+    "consent.rejectLabel": ["拒绝分析 Cookie", "Reject analytics cookies", "Từ chối cookie phân tích", "ปฏิเสธคุกกี้วิเคราะห์", "Tolak cookie analitik"],
     "consent.accept": ["接受", "Accept", "Chấp nhận", "ยอมรับ", "Terima"],
     "consent.reject": ["拒绝", "Reject", "Từ chối", "ปฏิเสธ", "Tolak"],
     "consent.settings": ["Cookie 设置", "Cookie settings", "Cài đặt cookie", "ตั้งค่าคุกกี้", "Pengaturan cookie"],
@@ -484,9 +486,11 @@
     "legal.refundInstructions": ["请通过收据联系名义商户 Paddle，或发邮件至 vietnamstephen@gmail.com，并提供交易号。退款获批后，相应的访问权立即终止。", "Contact Paddle, the merchant of record, through your receipt or email vietnamstephen@gmail.com. Include your transaction ID. Access for the refunded purchase ends as soon as the refund is approved.", "Hãy liên hệ với Paddle (đơn vị bán hàng đứng tên trên biên lai) qua biên lai hoặc gửi email đến vietnamstephen@gmail.com và cung cấp mã giao dịch. Quyền truy cập tương ứng chấm dứt ngay khi yêu cầu hoàn tiền được chấp thuận.", "ติดต่อ Paddle ซึ่งเป็นผู้ขายตามใบเสร็จผ่านทางใบเสร็จ หรือส่งอีเมลไปที่ vietnamstephen@gmail.com พร้อมระบุรหัสธุรกรรม สิทธิ์การเข้าถึงที่เกี่ยวข้องจะสิ้นสุดทันทีที่คำขอคืนเงินได้รับอนุมัติ", "Hubungi Paddle selaku penjual resmi melalui bukti pembayaran, atau kirim email ke vietnamstephen@gmail.com. Sertakan ID transaksi Anda. Hak akses terkait berakhir segera setelah pengembalian dana disetujui."],
     "pricing.agreement": ["继续即表示同意", "By continuing, you agree to", "Khi tiếp tục, bạn đồng ý với", "เมื่อดำเนินการต่อ ถือว่าคุณยอมรับ", "Dengan melanjutkan, Anda menyetujui"],
     "pricing.agreementJoin": ["和", "and", "và", "และ", "dan"],
+    "pricing.tripPackShort": ["行程包", "Trip Pack", "Gói Hành trình", "แพ็กเดินทาง", "Paket Perjalanan"],
+    "account.lifetimeTag": ["永久", "Lifetime", "Vĩnh viễn", "ตลอดชีพ", "Seumur hidup"],
     "pricing.tripPack": ["行程包访问权（7 天 / 1 个月 / 1 年）", "Trip Pack access (7 days / 1 month / 1 year)", "Quyền truy cập Gói Hành trình (7 ngày / 1 tháng / 1 năm)", "สิทธิ์เข้าถึง Trip Pack (7 วัน / 1 เดือน / 1 ปี)", "Akses Trip Pack (7 hari / 1 bulan / 1 tahun)"],
     "pricing.agreementTerms": ["服务条款", "Terms of service", "Điều khoản dịch vụ", "ข้อกำหนดบริการ", "Ketentuan layanan"],
-    "pricing.agreementRefund": ["退款政策", "refund policy", "chính sách hoàn tiền", "นโยบายคืนเงิน", "kebijakan pengembalian dana"]
+    "pricing.agreementRefund": ["退款政策", "refund policy", "Chính sách hoàn tiền", "นโยบายคืนเงิน", "kebijakan pengembalian dana"]
   });
 
   Object.assign(DICT, {"country.tabTrend": ["7 天趋势", "7-day trend", "7 ngày", "7 วัน", "7 hari"], "country.tabAirports": ["机场航班", "Flights", "Chuyến bay", "เที่ยวบิน", "Penerbangan"], "country.tabMap": ["地图灾害", "Map & hazards", "Bản đồ", "แผนที่ภัย", "Peta bencana"], "country.tabTrip": ["行程查询", "Trip query", "Tra chuyến đi", "เช็กการเดินทาง", "Cek perjalanan"], "country.tabTips": ["常识", "Tips", "Lưu ý", "ข้อควรรู้", "Tips"], "country.police": ["🚓 警察", "🚓 Police", "🚓 Cảnh sát", "🚓 ตำรวจ", "🚓 Polisi"], "country.ambulance": ["🚑 急救", "🚑 Ambulance", "🚑 Cấp cứu", "🚑 กู้ชีพ", "🚑 Medis"], "country.fire": ["🚒 消防", "🚒 Fire", "🚒 Cứu hỏa", "🚒 ดับเพลิง", "🚒 Damkar"], "country.cityMetrics": ["降水 {rain} mm · 气温 {temp}℃", "Rain {rain} mm · Temp {temp}℃", "Mưa {rain} mm · Nhiệt độ {temp}℃", "ฝน {rain} mm · อุณหภูมิ {temp}℃", "Hujan {rain} mm · Suhu {temp}℃"], "country.trendNote": ["日雨量 mm · 🌀 台风 / 🌊 洪水（GDACS）", "Daily rain mm · 🌀 Cyclone / 🌊 Flood (GDACS)", "Mưa ngày mm · 🌀 Bão / 🌊 Lũ (GDACS)", "ฝนรายวัน mm · 🌀 พายุ / 🌊 น้ำท่วม (GDACS)", "Hujan harian mm · 🌀 Siklon / 🌊 Banjir (GDACS)"], "country.summaryWarning": ["今天 {n} 座城市预警，最需留意：{cities}。", "Today {n} cities need the most attention: {cities}.", "Hôm nay {n} thành phố cần chú ý nhất: {cities}.", "วันนี้ {n} เมืองควรระวังมากที่สุด: {cities}", "Hari ini {n} kota paling perlu diwaspadai: {cities}."], "country.summaryWatch": ["今天需关注 {n} 座城市：{cities}。", "Today keep an eye on {n} cities: {cities}.", "Hôm nay cần theo dõi {n} thành phố: {cities}.", "วันนี้ควรติดตาม {n} เมือง: {cities}", "Hari ini pantau {n} kota: {cities}."], "country.summaryNormal": ["今天全部 {n} 座城市为正常等级。", "Today all {n} cities are at Normal level.", "Hôm nay cả {n} thành phố ở mức Bình thường.", "วันนี้ทั้ง {n} เมืองอยู่ในระดับปกติ", "Hari ini seluruh {n} kota berada pada tingkat Normal."]});

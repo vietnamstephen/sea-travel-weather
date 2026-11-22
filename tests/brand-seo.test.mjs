@@ -32,7 +32,7 @@ for (const [hostname, id, choice, expected] of [
     const window = { SEA_RISK: {}, I18N: { order: { en: 1 }, t: key => key } };
     const banner = {
       setAttribute() {},
-      querySelector: () => ({ addEventListener() {} }),
+      querySelector: () => ({ addEventListener() {}, setAttribute() {} }),
     };
     const document = {
       createElement: tag => tag === 'script' ? { dataset: {} } : banner,

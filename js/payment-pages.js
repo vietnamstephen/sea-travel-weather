@@ -43,7 +43,7 @@
       return '<button type="button" class="pill payment-buy" data-plan="' + e(key) + '"' +
         (disabled ? ' disabled aria-disabled="true"' : '') + (admin ? ' aria-describedby="' + noteId + '"' : '') + '>' +
         e(t(loading ? 'trips.loading' : current ? 'pricing.current' : session ? 'pricing.upgrade' : 'pricing.login')) + '</button>' +
-        '<p class="payment-agreement">' + e(t('legal.refundSummary')) + ' ' + e(t('pricing.agreement')) + ' <a href="terms.html">' + e(t('pricing.agreementTerms')) + '</a> ' + e(t('pricing.agreementJoin')) + ' <a href="refund.html">' + e(t('pricing.agreementRefund')) + '</a></p>' +
+        '<p class="payment-agreement">' + e(t('legal.refundSummary')) + ' ' + e(t('pricing.agreement')) + ' <a href="terms.html">' + e(t('pricing.agreementTerms')) + '</a>, <a href="privacy.html">' + e(t('legal.privacy')) + '</a> ' + e(t('pricing.agreementJoin')) + ' <a href="refund.html">' + e(t('pricing.agreementRefund')) + '</a></p>' +
         (admin ? '<p class="payment-plan-note" id="' + noteId + '">' + e(t('pricing.adminNote')) + '</p>' : '');
     }
     function price(key) {
@@ -85,9 +85,13 @@
     html += '</section><section class="panel payment-plan payment-free"><h2>' + e(t('pricing.free')) + '</h2><ul class="payment-features">' +
       ['weatherOnly', 'risk', 'savedTrips'].map(function (key) { return '<li>' + e(t('pricing.' + key)) + '</li>'; }).join('') +
       '</ul><a class="pill" href="trips.html">' + e(t('trips.google')) + '</a></section></div>';
-    html += '<section class="panel payment-comparison"><table class="payment-table"><thead><tr><th scope="col">' + e(t('pricing.feature')) + '</th><th scope="col">' + e(t('pricing.freeCol')) + '</th><th scope="col">' + e(t('pricing.tripPack')) + '</th></tr></thead><tbody>';
+    html += '<section class="panel payment-comparison"><table class="payment-table"><colgroup span="1"></colgroup><colgroup span="1"></colgroup><colgroup span="3"></colgroup><thead><tr><th scope="col" rowspan="2">' + e(t('pricing.feature')) + '</th><th scope="col" rowspan="2">' + e(t('pricing.freeCol')) + '</th><th scope="colgroup" colspan="3">' + e(t('pricing.tripPackShort')) + '</th></tr><tr>';
+    ['pricing.segPass7', 'pricing.segMonthly', 'pricing.segYearlyPlain'].forEach(function (key) {
+      html += '<th scope="col">' + e(t(key)) + '</th>';
+    });
+    html += '</tr></thead><tbody>';
     ['weatherOnly', 'risk', 'savedTrips', 'flightStatus', 'suggestions'].forEach(function (key, index) {
-      html += '<tr><th scope="row">' + e(t('pricing.' + key)) + '</th><td>' + (index < 3 ? '✓' : '—') + '</td><td>✓</td></tr>';
+      html += '<tr><th scope="row">' + e(t('pricing.' + key)) + '</th><td>' + (index < 3 ? '✓' : '—') + '</td><td>✓</td><td>✓</td><td>✓</td></tr>';
     });
     html += '</tbody></table></section><section class="panel payment-faq"><h2>' + e(t('pricing.faq')) + '</h2>';
     ['cancel', 'methods', 'refund'].forEach(function (key) {

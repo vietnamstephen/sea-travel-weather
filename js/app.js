@@ -21,9 +21,11 @@
     function consent(value) {
       try { localStorage.setItem(key, value); } catch (e) { /* keep the current choice for this page */ }
       if (value === 'accepted') {
+        window['ga-disable-' + GA_MEASUREMENT_ID] = false;
         window.gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' });
         loadAnalytics();
       } else {
+        window['ga-disable-' + GA_MEASUREMENT_ID] = true;
         window.gtag('consent', 'update', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
         var paths = ['/'], current = location.pathname || '/';
         while (current && current !== '/') { paths.push(current); current = current.slice(0, current.lastIndexOf('/')) || '/'; }
@@ -36,13 +38,23 @@
             });
           });
         });
+        if (document.querySelector('script[data-sea-gtag]')) location.reload();
       }
       banner.hidden = true;
     }
-    var banner = document.createElement('section'); banner.className = 'consent-banner'; banner.setAttribute('role', 'dialog'); banner.setAttribute('aria-label', 'Cookie consent'); banner.hidden = true;
-    banner.innerHTML = '<p data-consent-copy></p><div><button type="button" data-consent-accept></button><button type="button" data-consent-reject></button></div>';
+    var banner = document.createElement('section'); banner.className = 'consent-banner'; banner.setAttribute('role', 'dialog'); banner.hidden = true;
+    banner.innerHTML = '<p data-consent-copy></p><div><button type="button" class="pill" data-consent-accept></button><button type="button" class="pill" data-consent-reject></button></div>';
     document.body.appendChild(banner);
-    function paint() { var l = LANG || 'zh'; banner.querySelector('[data-consent-copy]').textContent = I.t('consent.copy', l); banner.querySelector('[data-consent-accept]').textContent = I.t('consent.accept', l); banner.querySelector('[data-consent-reject]').textContent = I.t('consent.reject', l); }
+    function paint() {
+      var l = LANG || 'zh';
+      banner.setAttribute('aria-label', I.t('consent.settings', l));
+      banner.querySelector('[data-consent-copy]').textContent = I.t('consent.copy', l);
+      ['accept', 'reject'].forEach(function (action) {
+        var button = banner.querySelector('[data-consent-' + action + ']');
+        button.textContent = I.t('consent.' + action, l);
+        button.setAttribute('aria-label', I.t('consent.' + action + 'Label', l));
+      });
+    }
     window.SEA_CONSENT = { open: function () { paint(); banner.hidden = false; }, refresh: paint };
     banner.querySelector('[data-consent-accept]').addEventListener('click', function () { consent('accepted'); });
     banner.querySelector('[data-consent-reject]').addEventListener('click', function () { consent('rejected'); });
@@ -203,6 +215,10 @@
   }
 
   function updateSeo() {
+    if (['terms', 'privacy', 'refund', 'pricing'].includes(PAGE)) {
+      document.title = t(PAGE === 'pricing' ? 'pricing.title' : 'legal.' + PAGE);
+      return;
+    }
     var cityId = PAGE === 'country' ? new URLSearchParams(location.search).get('city') : null;
     var country = PAGE === 'country' ? R.countryById(CID) : null;
     var city = country && cityId ? country.cities.find(function (item) { return item.id === cityId; }) : null;
@@ -1186,7 +1202,7 @@
   function render() {
     updateSeo();
     buildNav(); updateStamp();
-    if (['trips', 'pricing', 'terms', 'privacy'].includes(PAGE)) { notifyTrips(); return; }
+    if (['trips', 'pricing', 'terms', 'privacy', 'refund'].includes(PAGE)) { notifyTrips(); return; }
     var main = document.getElementById('main');
     var stale = false;
     if (WEATHER && WEATHER.meta && WEATHER.meta.generatedAt) {
