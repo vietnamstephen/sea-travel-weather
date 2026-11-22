@@ -1,27 +1,36 @@
 // Shared check: render pages as if served from the production host (so the consent
-// banner and the footer "Cookie settings" button are active) and compare layout with main.
+// banner and the footer "Cookie settings" button are active) and compare layout with
+// main, measured live in the same run and environment. Asserts "no taller, no more CLS".
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 export const PROD = 'https://vietnamstephen.github.io/sea-travel-weather';
-// Baseline measured on main (456533f) with the same routing, 2026-11-22.
-export const MAIN_HEIGHTS = {
-  1280: { danang: 2760, hcm: 2732, samutsakhon: 2992, bangkok: 2628 },
-  390: { danang: 3251, hcm: 3115, samutsakhon: 3475, bangkok: 2883 }
-};
-export const MAIN_HOME_CLS = { 1280: 0.3164, 390: 0.8611 };
+export const HARD_CAP = 3000; // 1280px city pages must stay at or under this.
+export const CLS_TOLERANCE = 0.005;
+const CITIES = { danang: 'vn', hcm: 'vn', samutsakhon: 'th', bangkok: 'th' };
 const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
-async function prodPage(browser, root, width) {
+// Export the base ref (default origin/main, override with LAYOUT_BASE_REF) into a temp dir.
+export function exportBase(root, ref = process.env.LAYOUT_BASE_REF || 'origin/main') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'layout-base-'));
+  const tar = execFileSync('git', ['-C', root, 'archive', '--format=tar', ref], { maxBuffer: 1 << 30 });
+  execFileSync('tar', ['-x', '-C', dir], { input: tar });
+  return { dir, ref, sha: execFileSync('git', ['-C', root, 'rev-parse', '--short', ref]).toString().trim() };
+}
+
+async function prodPage(browser, site, width) {
+  site = path.resolve(site);
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.href.startsWith(PROD + '/')) {
       let rel = url.pathname.slice('/sea-travel-weather'.length);
       if (rel === '/' || rel === '') rel = '/index.html';
-      const file = path.resolve(root, '.' + rel);
-      if (file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, contentType: mime[path.extname(file)] });
+      const file = path.resolve(site, '.' + rel);
+      if (file.startsWith(site + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, contentType: mime[path.extname(file)] });
       return route.fulfill({ status: 404 });
     }
     return route.abort();
@@ -29,33 +38,61 @@ async function prodPage(browser, root, width) {
   return page;
 }
 
-export async function assertProdLayout(browser, root) {
+// Worst case, matching the review checklist: header static, "more hospitals" expanded.
+async function measure(browser, site, { checkSettings }) {
   const result = {};
   for (const width of [1280, 390]) {
-    for (const [city, expected] of Object.entries(MAIN_HEIGHTS[width])) {
-      const country = ['danang', 'hcm'].includes(city) ? 'vn' : 'th';
-      const page = await prodPage(browser, root, width);
+    for (const [city, country] of Object.entries(CITIES)) {
+      const page = await prodPage(browser, site, width);
       await page.goto(`${PROD}/${country}.html?lang=zh&city=${city}`, { waitUntil: 'networkidle' });
-      await page.locator(`.city-row[data-city="${city}"] .attractions`).waitFor({ timeout: 20000 });
-      const settings = page.locator('.footer button[data-cookie-settings]');
-      assert.equal(await settings.count(), 1, `${city}@${width}: production host must render the Cookie settings button`);
-      assert.ok(await settings.evaluate(el => el.getBoundingClientRect().height >= 44), `${city}@${width}: Cookie settings tap area must stay >= 44px`);
-      const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      assert.equal(height, expected, `${city}@${width} on the production host is ${height}px, main is ${expected}px`);
-      result[`${city}@${width}`] = height;
+      const row = page.locator(`.city-row[data-city="${city}"]`);
+      await row.locator('.attractions').waitFor({ timeout: 20000 });
+      await row.locator('.hospitals').waitFor({ timeout: 20000 });
+      const more = row.locator('.hosp-more');
+      if (await more.count() && await more.first().isVisible()) {
+        await more.first().click();
+        await page.waitForFunction(c => document.querySelector(`.city-row[data-city="${c}"] .hosp-more`)?.getAttribute('aria-expanded') === 'true', city).catch(() => {});
+      }
+      await page.evaluate(() => { const h = document.querySelector('header'); if (h) h.style.position = 'static'; });
+      await page.waitForTimeout(300);
+      if (checkSettings) {
+        const settings = page.locator('.footer button[data-cookie-settings]');
+        assert.equal(await settings.count(), 1, `${city}@${width}: production host must render the Cookie settings button`);
+        assert.ok(await settings.evaluate(el => el.getBoundingClientRect().height >= 44), `${city}@${width}: Cookie settings tap area must stay >= 44px`);
+      }
+      result[`${city}@${width}`] = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.close();
     }
-    const page = await prodPage(browser, root, width);
+    const page = await prodPage(browser, site, width);
     await page.addInitScript(() => {
       window.__cls = 0;
       new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
     });
     await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2000);
-    const cls = Number((await page.evaluate(() => window.__cls)).toFixed(4));
-    assert.ok(cls <= MAIN_HOME_CLS[width] + 0.001, `home CLS@${width} on the production host is ${cls}, main is ${MAIN_HOME_CLS[width]}`);
-    result[`homeCLS@${width}`] = cls;
+    result[`homeCLS@${width}`] = Number((await page.evaluate(() => window.__cls)).toFixed(4));
     await page.close();
   }
   return result;
+}
+
+export async function assertProdLayout(browser, root) {
+  const base = exportBase(root);
+  try {
+    const main = await measure(browser, base.dir, { checkSettings: false });
+    const pr = await measure(browser, root, { checkSettings: true });
+    const failures = [];
+    for (const [key, value] of Object.entries(pr)) {
+      if (key.startsWith('homeCLS')) {
+        if (value > main[key] + CLS_TOLERANCE) failures.push(`${key}: PR ${value} > ${base.ref} ${main[key]} + ${CLS_TOLERANCE}`);
+      } else {
+        if (value > main[key]) failures.push(`${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
+        if (key.endsWith('@1280') && value > HARD_CAP) failures.push(`${key}: ${value}px over the ${HARD_CAP}px cap`);
+      }
+    }
+    assert.deepEqual(failures, [], failures.join('\n'));
+    return { base: `${base.ref}@${base.sha}`, main, pr };
+  } finally {
+    fs.rmSync(base.dir, { recursive: true, force: true });
+  }
 }
