@@ -128,11 +128,15 @@ test('refund page and terms share identical 14-day policy text', () => {
   assert.ok(terms.includes('data-page="terms"'));
 });
 
-test('sitemap includes refund page', () => {
+test('all three legal pages stay noindex,nofollow and out of the sitemap', () => {
   const generator = fs.readFileSync(new URL('../scripts/gen_sitemap.mjs', import.meta.url), 'utf8');
   const sitemap = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
-  assert.match(generator, /\$\{base\}refund\.html/);
-  assert.match(sitemap, /https:\/\/vietnamstephen\.github\.io\/sea-travel-weather\/refund\.html/);
+  for (const page of ['terms', 'privacy', 'refund']) {
+    const html = fs.readFileSync(new URL('../' + page + '.html', import.meta.url), 'utf8');
+    assert.match(html, /<meta name="robots" content="noindex,nofollow">/, page);
+    assert.doesNotMatch(generator, new RegExp(page + '\\.html'), page);
+    assert.doesNotMatch(sitemap, new RegExp(page + '\\.html'), page);
+  }
 });
 
 test('localized user copy uses Trip Pack access wording and purchase links exist', () => {
@@ -151,7 +155,7 @@ test('legal and pricing SEO keeps each static canonical and localizes the descri
   const update = app.slice(app.indexOf('  function updateSeo()'), app.indexOf('  function buildNav()'));
   for (const page of ['terms', 'privacy', 'refund', 'pricing']) {
     const html = fs.readFileSync(new URL('../' + page + '.html', import.meta.url), 'utf8');
-    if (page === 'refund') assert.doesNotMatch(html, /noindex/i);
+    if (page !== 'pricing') assert.match(html, /<meta name="robots" content="noindex,nofollow">/);
     const href = html.match(/rel="canonical" href="([^"]+)"/)[1];
     const content = html.match(/name="description" content="([^"]+)"/)[1];
     assert.equal(href, 'https://vietnamstephen.github.io/sea-travel-weather/' + page + '.html');

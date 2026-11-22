@@ -88,6 +88,7 @@ try {
     const key = file === 'pricing.html' ? 'pricing.title' : 'legal.' + file.split('.')[0];
     assert.equal(await page.title(), await page.evaluate(key => window.I18N.t(key, 'en'), key));
     assert.equal(await page.locator('head link[rel="canonical"]').getAttribute('href'), prod + '/' + file);
+    if (file !== 'pricing.html') assert.equal(await page.locator('head meta[name="robots"]').getAttribute('content'), 'noindex,nofollow', file + ' robots');
     const description = await page.locator('head meta[name="description"]').getAttribute('content');
     assert.ok(description && description !== await page.evaluate(() => window.I18N.t('app.description', 'en')));
     for (const lang of ['zh', 'en', 'vi', 'th', 'id']) {
