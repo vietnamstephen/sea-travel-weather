@@ -1,6 +1,8 @@
 // Shared check: render pages as if served from the production host (so the consent
 // banner and the footer "Cookie settings" button are active) and compare layout with
 // main, measured live in the same run and environment. Asserts "no taller, no more CLS".
+// CLS is noisy (main alone varies ~0.024 between single runs), so it is measured
+// CLS_ROUNDS times for main and PR (interleaved) and the medians are compared.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +11,8 @@ import assert from 'node:assert/strict';
 
 export const PROD = 'https://vietnamstephen.github.io/sea-travel-weather';
 export const HARD_CAP = 3000; // 1280px city pages must stay at or under this.
-export const CLS_TOLERANCE = 0.005;
+export const CLS_TOLERANCE = 0.02; // must exceed main's own run-to-run spread
+export const CLS_ROUNDS = 5;
 const CITIES = { danang: 'vn', hcm: 'vn', samutsakhon: 'th', bangkok: 'th' };
 const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
@@ -63,17 +66,37 @@ async function measure(browser, site, { checkSettings }) {
       result[`${city}@${width}`] = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.close();
     }
-    const page = await prodPage(browser, site, width);
-    await page.addInitScript(() => {
-      window.__cls = 0;
-      new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
-    });
-    await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(2000);
-    result[`homeCLS@${width}`] = Number((await page.evaluate(() => window.__cls)).toFixed(4));
-    await page.close();
   }
   return result;
+}
+
+async function homeCLS(browser, site, width) {
+  const page = await prodPage(browser, site, width);
+  await page.addInitScript(() => {
+    window.__cls = 0;
+    new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const value = Number((await page.evaluate(() => window.__cls)).toFixed(4));
+  await page.close();
+  return value;
+}
+
+const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+// Interleave main and PR rounds so slow drift on the machine hits both equally.
+async function measureCLS(browser, baseDir, root) {
+  const cls = {};
+  for (const width of [1280, 390]) {
+    const main = [], pr = [];
+    for (let i = 0; i < CLS_ROUNDS; i++) {
+      main.push(await homeCLS(browser, baseDir, width));
+      pr.push(await homeCLS(browser, root, width));
+    }
+    cls[`homeCLS@${width}`] = { main, pr, mainMedian: median(main), prMedian: median(pr) };
+  }
+  return cls;
 }
 
 export async function assertProdLayout(browser, root) {
@@ -81,17 +104,18 @@ export async function assertProdLayout(browser, root) {
   try {
     const main = await measure(browser, base.dir, { checkSettings: false });
     const pr = await measure(browser, root, { checkSettings: true });
+    const cls = await measureCLS(browser, base.dir, root);
     const failures = [];
     for (const [key, value] of Object.entries(pr)) {
-      if (key.startsWith('homeCLS')) {
-        if (value > main[key] + CLS_TOLERANCE) failures.push(`${key}: PR ${value} > ${base.ref} ${main[key]} + ${CLS_TOLERANCE}`);
-      } else {
-        if (value > main[key]) failures.push(`${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
-        if (key.endsWith('@1280') && value > HARD_CAP) failures.push(`${key}: ${value}px over the ${HARD_CAP}px cap`);
-      }
+      if (value > main[key]) failures.push(`HEIGHT ${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
+      if (key.endsWith('@1280') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
     }
+    for (const [key, c] of Object.entries(cls)) {
+      if (c.prMedian > c.mainMedian + CLS_TOLERANCE) failures.push(`CLS ${key}: PR median ${c.prMedian} > ${base.ref} median ${c.mainMedian} + ${CLS_TOLERANCE} (PR ${c.pr.join(',')}; main ${c.main.join(',')})`);
+    }
+    console.log('prod layout CLS rounds', JSON.stringify(cls));
     assert.deepEqual(failures, [], failures.join('\n'));
-    return { base: `${base.ref}@${base.sha}`, main, pr };
+    return { base: `${base.ref}@${base.sha}`, main, pr, cls };
   } finally {
     fs.rmSync(base.dir, { recursive: true, force: true });
   }
