@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { assertProdLayout } from './prod-layout.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,6 +90,11 @@ try {
     assert.equal(await page.locator('head link[rel="canonical"]').getAttribute('href'), prod + '/' + file);
     const description = await page.locator('head meta[name="description"]').getAttribute('content');
     assert.ok(description && description !== await page.evaluate(() => window.I18N.t('app.description', 'en')));
+    for (const lang of ['zh', 'en', 'vi', 'th', 'id']) {
+      await visit(file, lang);
+      const descKey = file === 'pricing.html' ? 'pricing.desc' : 'legal.' + file.split('.')[0] + 'Desc';
+      assert.equal(await page.locator('head meta[name="description"]').getAttribute('content'), await page.evaluate(([k, l]) => window.I18N.t(k, l), [descKey, lang]), file + ' ' + lang);
+    }
   }
 
   for (const [lang, days] of Object.entries({ zh: '14 天', en: '14 days', vi: '14 ngày', th: '14 วัน', id: '14 hari' })) {
@@ -110,6 +116,7 @@ try {
       key !== 'pricing.segPass7' && row.some(value => value.includes('Trip Pack access (7 days)'))).map(([key]) => key));
     assert.deepEqual(misplaced, []);
   }
+  console.log('prod layout', JSON.stringify(await assertProdLayout(browser, root)));
   console.log('legal-prep Playwright checks passed');
 } finally {
   await browser.close();

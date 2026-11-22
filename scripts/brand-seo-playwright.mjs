@@ -4,6 +4,7 @@ import { extname, resolve, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { assertProdLayout } from './prod-layout.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -82,7 +83,8 @@ try {
     assert.ok(height <= cap, `${city} page is ${height}px, over ${cap}px`);
     await page.close();
   }
-  console.log(JSON.stringify({ productionGaCollects: collectRequests.length, expectedTid: 'G-GX775Z6J31', localhostGtag: 0, localhostCollect: 0, localizationAndSeo: 'passed', cityHeightCaps: 'passed' }, null, 2));
+  const prodLayout = await assertProdLayout(browser, root);
+  console.log(JSON.stringify({ prodLayout, productionGaCollects: collectRequests.length, expectedTid: 'G-GX775Z6J31', localhostGtag: 0, localhostCollect: 0, localizationAndSeo: 'passed', cityHeightCaps: 'passed' }, null, 2));
 } finally {
   await browser.close();
   await new Promise(ok => server.close(ok));

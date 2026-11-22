@@ -217,6 +217,8 @@
   function updateSeo() {
     if (['terms', 'privacy', 'refund', 'pricing'].includes(PAGE)) {
       document.title = t(PAGE === 'pricing' ? 'pricing.title' : 'legal.' + PAGE);
+      var legalMeta = document.querySelector('meta[name="description"]');
+      if (legalMeta) legalMeta.content = t(PAGE === 'pricing' ? 'pricing.desc' : 'legal.' + PAGE + 'Desc');
       return;
     }
     var cityId = PAGE === 'country' ? new URLSearchParams(location.search).get('city') : null;

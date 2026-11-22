@@ -147,7 +147,7 @@ test('localized user copy uses Trip Pack access wording and purchase links exist
   assert.match(i18n, /"consent\.reject": \["拒绝", "Reject", "Từ chối", "ปฏิเสธ", "Tolak"\]/);
 });
 
-test('legal and pricing SEO keeps each static canonical and description in all languages', () => {
+test('legal and pricing SEO keeps each static canonical and localizes the description in all languages', () => {
   const update = app.slice(app.indexOf('  function updateSeo()'), app.indexOf('  function buildNav()'));
   for (const page of ['terms', 'privacy', 'refund', 'pricing']) {
     const html = fs.readFileSync(new URL('../' + page + '.html', import.meta.url), 'utf8');
@@ -162,8 +162,10 @@ test('legal and pricing SEO keeps each static canonical and description in all l
       vm.runInNewContext(update + '\nupdateSeo();', { PAGE: page, document, t });
       assert.equal(document.title, t(page === 'pricing' ? 'pricing.title' : 'legal.' + page));
       assert.equal(canonical.href, href);
-      assert.equal(description.content, content);
-      assert.notEqual(content, t('app.description'));
+      const descKey = page === 'pricing' ? 'pricing.desc' : 'legal.' + page + 'Desc';
+      assert.equal(description.content, t(descKey));
+      if (lang === 'zh') assert.equal(t(descKey), content);
+      assert.notEqual(description.content, t('app.description'));
     }
   }
 });
@@ -187,8 +189,20 @@ test('local WorkBuddy files are excluded by the repository ignore rule', () => {
 });
 
 test('plan labels are short and Vietnamese refund links use the policy title', () => {
-  assert.deepEqual(Array.from(dict['pricing.tripPackShort']), ['行程包', 'Trip Pack', 'Gói Hành trình', 'แพ็กเดินทาง', 'Paket Perjalanan']);
+  assert.deepEqual(Array.from(dict['pricing.tripPackShort']), ['行程包', 'Trip Pack', 'Gói Hành trình', 'Trip Pack', 'Trip Pack']);
   for (const key of ['legal.refund', 'pricing.agreementRefund']) {
     assert.equal(dict[key][window.I18N.order.vi], 'Chính sách hoàn tiền');
   }
+});
+
+test('legal and pricing descriptions exist in 5 languages; th/id short Trip Pack name matches the page heading', () => {
+  for (const key of ['legal.termsDesc', 'legal.privacyDesc', 'legal.refundDesc', 'pricing.desc']) {
+    const row = Array.from(dict[key]);
+    assert.equal(row.length, 5, key);
+    assert.ok(row.every(v => typeof v === 'string' && v.trim()), key);
+    assert.equal(new Set(row).size, 5, key);
+  }
+  const short = Array.from(dict['pricing.tripPackShort']);
+  const title = Array.from(dict['pricing.title']);
+  for (const i of [3, 4]) assert.ok(title[i].includes(short[i]), `lang ${i}: ${short[i]} not in ${title[i]}`);
 });
