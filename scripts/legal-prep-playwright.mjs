@@ -50,6 +50,7 @@ try {
   await visit('index.html', 'zh');
   await page.getByRole('button', { name: '拒绝' }).click();
   await page.waitForFunction(() => localStorage.getItem('sea_analytics_consent') === 'rejected');
+  assert.ok(await page.locator('.footer [data-cookie-settings]').isVisible());
   assert.equal(gaRequests.length, 0, 'reject must make zero GA or Tag Manager requests');
   await visit('index.html', 'zh');
   assert.equal(await page.locator('.consent-banner').isHidden(), true);

@@ -197,7 +197,7 @@
       var k = el.getAttribute('data-i18n');
       if (k) el.textContent = t(k);
     });
-    var heading = document.querySelector('.footer .footer-notes summary, .footer .panel > h4');
+    var heading = document.querySelector('.footer [data-footer-title]');
     if (heading) {
       var contact = document.createElement('a');
       contact.href = 'mailto:vietnamstephen@gmail.com';
