@@ -196,7 +196,7 @@ body[data-page="overview"] .main,body[data-page="country"] .main{min-height:calc
 .footer{max-width:1440px;margin:0 auto;padding:0 20px 40px}
 .footer>.panel{contain:layout}
 .footer .panel{font-size:var(--body-size,14px);color:var(--sub);line-height:1.7}
-.footer h2{font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
+.footer :is(h2,h4)[data-footer-title]{font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
 .footer p + p{margin-top:6px}
 .footer .credit{margin-top:10px;text-align:center;font-size:var(--body-size,14px);color:var(--muted)}
 .footer [data-footer-title] > :is(a,button){margin-inline-start:.75em;font:inherit;font-weight:400}
@@ -559,7 +559,7 @@ html[lang="th"] body, html[lang="th"] button, html[lang="th"] input, html[lang="
 .map-legend-col > summary::after{content:" ▸"}
 .map-legend-col[open] > summary::after{content:" ▾"}
 .footer-notes summary{cursor:pointer;font-weight:700;padding:6px 0}
-.footer-notes h4{margin-top:14px}
+.footer-notes :is(h2,h4){margin-top:14px}
 .footer-notes p{margin-top:8px}
 /* Country pages: compact summaries with all detailed content retained in panels. */
 body[data-page="country"] .main{min-width:0}
