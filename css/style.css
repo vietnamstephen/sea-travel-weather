@@ -3,9 +3,9 @@
    =========================================================================== */
 :root{
   --bg:#f4f6fa; --panel:#ffffff; --panel2:#f8fafc; --line:#e2e8f0;
-  --txt:#16202e; --sub:#596579; --muted:#6b7280;
-  --red:#d92d20; --orange:#e0620d; --yellow:#b78103; --green:#0f9956;
-  --blue:#1f6feb; --blue-soft:#eaf1ff; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+  --txt:#16202e; --sub:#596579; --muted:#596579;
+  --red:#b42318; --orange:#b54708; --yellow:#765400; --green:#087443;
+  --blue:#1559c9; --blue-soft:#eaf1ff; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
   --radius:14px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
@@ -67,6 +67,7 @@ button{cursor:pointer}
   .nav-link .mini{display:none}
 }
 .main{min-width:0}
+body[data-page="overview"] .main,body[data-page="country"] .main{min-height:calc(100vh - 200px)}
 
 /* ---------------- generic blocks ---------------- */
 .hero{background:linear-gradient(120deg,#eef4ff 0%,#f3fbfb 100%);border:1px solid #dbe7fb;border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
@@ -193,8 +194,9 @@ button{cursor:pointer}
 
 /* ---------------- footer ---------------- */
 .footer{max-width:1440px;margin:0 auto;padding:0 20px 40px}
+.footer>.panel{contain:layout}
 .footer .panel{font-size:var(--body-size,14px);color:var(--sub);line-height:1.7}
-.footer h4{font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
+.footer h2{font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
 .footer p + p{margin-top:6px}
 .footer .credit{margin-top:10px;text-align:center;font-size:var(--body-size,14px);color:var(--muted)}
 .footer :is(summary,h4) > :is(a,button){margin-inline-start:.75em;font:inherit;font-weight:400}
@@ -576,7 +578,8 @@ body[data-page="country"] .main{min-width:0}
 .country-cities .city-extra{display:none}
 .country-cities.show-all .city-extra{display:block}
 .country-details [hidden]{display:none!important}
-.country-details .section{margin-top:12px;margin-bottom:12px}
+.country-details .section{margin-top:8px;margin-bottom:8px}
+.country-details .panel{padding:12px}
 .country-details .detail-tabs{position:relative}
 .country-details .list-item{padding:10px 0}
 .country-details .airline-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -748,7 +751,7 @@ body[data-page="country"] .footer summary{cursor:pointer;font-weight:700}
   box-sizing:border-box;
   border:1px solid var(--line);
   border-radius:8px;
-  padding:8px 10px;
+  padding:6px 8px;
   background:var(--panel);
 }
 

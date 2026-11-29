@@ -1220,6 +1220,7 @@
     initTrip(PAGE === 'country' ? R.countryById(CID) : null);
     if (PAGE !== 'country') initMap();
     notifyTrips();
+    main.setAttribute('aria-busy', 'false');
   }
 
   // Reuse the advisory content so overview and country data stay in sync.
