@@ -225,7 +225,7 @@ body[data-page="overview"] .main,body[data-page="country"] .main{min-height:100v
 .map-tg input{accent-color:var(--blue);cursor:pointer}
 .map-subbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line);font-size:var(--body-size,14px);color:var(--sub)}
 .map-time-label{min-width:150px;font-weight:700;color:var(--txt);font-size:var(--body-size,14px)}
-.map-subbar input[type=range]{flex:1;min-width:120px;max-width:260px;accent-color:var(--blue)}
+.map-subbar input[type=range]{flex:1;min-width:96px;max-width:260px;accent-color:var(--blue)}
 .map-mini{border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:8px;padding:5px 10px;font-size:var(--body-size,14px);font-weight:700;white-space:nowrap}
 .map-mini:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
 .map-stage{position:relative;height:440px;background:#eaf3fb}

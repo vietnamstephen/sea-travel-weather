@@ -42,6 +42,7 @@ async function prodPage(browser, site, width) {
 }
 
 // Worst case, matching the review checklist: header static, "more hospitals" expanded.
+// Home pages are measured the same way (header static, no hospitals) as `home@<width>`.
 async function measure(browser, site, { checkSettings }) {
   const result = {};
   for (const width of [1280, 390]) {
@@ -66,6 +67,17 @@ async function measure(browser, site, { checkSettings }) {
       result[`${city}@${width}`] = await page.evaluate(() => document.documentElement.scrollHeight);
       await page.close();
     }
+    const page = await prodPage(browser, site, width);
+    await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => { const h = document.querySelector('header'); if (h) h.style.position = 'static'; });
+    await page.waitForTimeout(300);
+    if (checkSettings) {
+      const settings = page.locator('.footer button[data-cookie-settings]');
+      assert.equal(await settings.count(), 1, `home@${width}: production host must render the Cookie settings button`);
+      assert.ok(await settings.evaluate(el => el.getBoundingClientRect().height >= 44), `home@${width}: Cookie settings tap area must stay >= 44px`);
+    }
+    result[`home@${width}`] = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.close();
   }
   return result;
 }
@@ -108,7 +120,7 @@ export async function assertProdLayout(browser, root) {
     const failures = [];
     for (const [key, value] of Object.entries(pr)) {
       if (value > main[key]) failures.push(`HEIGHT ${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
-      if (key.endsWith('@1280') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
+      if (key.endsWith('@1280') && !key.startsWith('home@') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
     }
     for (const [key, c] of Object.entries(cls)) {
       if (c.prMedian > c.mainMedian + CLS_TOLERANCE) failures.push(`CLS ${key}: PR median ${c.prMedian} > ${base.ref} median ${c.mainMedian} + ${CLS_TOLERANCE} (PR ${c.pr.join(',')}; main ${c.main.join(',')})`);
