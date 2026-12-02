@@ -89,7 +89,6 @@
         '<div class="map-canvas" id="mapCanvas"></div>' +
         '<iframe class="map-iframe" id="mapFrame" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" hidden></iframe>' +
         '<div class="map-fallback" id="mapFallback" hidden></div>' +
-        '<div class="map-status" id="mapStatus"></div>' +
       '</div>' +
       '<div class="map-legend">' +
         '<details class="map-legend-col"><summary>' + esc(t('map.legendRadar')) + '</summary>' +
@@ -104,6 +103,7 @@
           '<span><i style="background:#2563eb">●</i>' + esc(t('gdacs.green')) + '</span></div>' +
           '<span>🌀 ' + esc(t('map.eventTC')) + ' · 🌊 ' + esc(t('map.eventFL')) + '</span></details>' +
       '</div>' +
+      '<div class="map-status" id="mapStatus"></div>' +
       '<div class="map-credit">' + esc(t('map.credit')) +
         ' · <a href="https://www.rainviewer.com/api.html" target="_blank" rel="noopener">RainViewer</a>' +
         ' · <a href="https://www.gdacs.org/" target="_blank" rel="noopener">GDACS</a>' +

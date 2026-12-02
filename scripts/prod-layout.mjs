@@ -24,7 +24,7 @@ export function exportBase(root, ref = process.env.LAYOUT_BASE_REF || 'origin/ma
   return { dir, ref, sha: execFileSync('git', ['-C', root, 'rev-parse', '--short', ref]).toString().trim() };
 }
 
-async function prodPage(browser, site, width) {
+async function prodPage(browser, site, width, { allowFonts = false } = {}) {
   site = path.resolve(site);
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.route('**/*', route => {
@@ -36,9 +36,17 @@ async function prodPage(browser, site, width) {
       if (file.startsWith(site + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file, contentType: mime[path.extname(file)] });
       return route.fulfill({ status: 404 });
     }
+    // The web-font check needs the real Google Fonts CSS and font files; every
+    // other third-party request stays blocked as in the normal measurement.
+    if (allowFonts && (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com')) return route.continue();
     return route.abort();
   });
   return page;
+}
+
+// The sticky bar is a div.topbar in production markup, not a <header>.
+function makeTopbarStatic() {
+  document.querySelectorAll('header, .topbar').forEach(h => { h.style.position = 'static'; });
 }
 
 // Worst case, matching the review checklist: header static, "more hospitals" expanded.
@@ -57,7 +65,7 @@ async function measure(browser, site, { checkSettings }) {
         await more.first().click();
         await page.waitForFunction(c => document.querySelector(`.city-row[data-city="${c}"] .hosp-more`)?.getAttribute('aria-expanded') === 'true', city).catch(() => {});
       }
-      await page.evaluate(() => { const h = document.querySelector('header'); if (h) h.style.position = 'static'; });
+      await page.evaluate(makeTopbarStatic);
       await page.waitForTimeout(300);
       if (checkSettings) {
         const settings = page.locator('.footer button[data-cookie-settings]');
@@ -69,7 +77,7 @@ async function measure(browser, site, { checkSettings }) {
     }
     const page = await prodPage(browser, site, width);
     await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
-    await page.evaluate(() => { const h = document.querySelector('header'); if (h) h.style.position = 'static'; });
+    await page.evaluate(makeTopbarStatic);
     await page.waitForTimeout(300);
     if (checkSettings) {
       const settings = page.locator('.footer button[data-cookie-settings]');
@@ -79,6 +87,16 @@ async function measure(browser, site, { checkSettings }) {
     result[`home@${width}`] = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.close();
   }
+  // Web-font variant: allow only Google Fonts through, wait for the actual
+  // faces to load before measuring. Not subject to HARD_CAP, but still must
+  // never be taller on PR than on main.
+  const fontPage = await prodPage(browser, site, 1280, { allowFonts: true });
+  await fontPage.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
+  await fontPage.evaluate(makeTopbarStatic);
+  await fontPage.evaluate(() => document.fonts.ready);
+  await fontPage.waitForTimeout(300);
+  result['homeFonts@1280'] = await fontPage.evaluate(() => document.documentElement.scrollHeight);
+  await fontPage.close();
   return result;
 }
 
@@ -120,7 +138,7 @@ export async function assertProdLayout(browser, root) {
     const failures = [];
     for (const [key, value] of Object.entries(pr)) {
       if (value > main[key]) failures.push(`HEIGHT ${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
-      if (key.endsWith('@1280') && !key.startsWith('home@') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
+      if (key.endsWith('@1280') && !key.startsWith('home@') && !key.startsWith('homeFonts@') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
     }
     for (const [key, c] of Object.entries(cls)) {
       if (c.prMedian > c.mainMedian + CLS_TOLERANCE) failures.push(`CLS ${key}: PR median ${c.prMedian} > ${base.ref} median ${c.mainMedian} + ${CLS_TOLERANCE} (PR ${c.pr.join(',')}; main ${c.main.join(',')})`);
