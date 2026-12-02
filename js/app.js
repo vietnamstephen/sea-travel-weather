@@ -62,7 +62,9 @@
     if (stored === 'accepted') { window.gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }); loadAnalytics(); }
     else if (stored !== 'rejected') window.SEA_CONSENT.open();
   }
-  var esc = R.esc, t = function (k) { return I.t(k, LANG); };
+  // E6: 首页默认加载 zh 精简包，切语言后 window.I18N 会被完整包替换；
+  // 这里每次从 window.I18N 取，避免闭包里缓存的 I 停留在精简包。
+  var esc = R.esc, t = function (k) { return (window.I18N || I).t(k, LANG); };
   var LANG = (function () {
     var q = null;
     try { q = new URLSearchParams(location.search).get('lang'); } catch (e) { /* file:// 或旧浏览器 */ }
@@ -159,9 +161,10 @@
     return '<div class="panel-title">' + esc(t(key)) +
       (tag ? ' <span class="tag">' + esc(tag) + '</span>' : '') + '</div>';
   }
+  // E9: 标题与 hint 在预渲染时即带 data-i18n，切语言只原地改文本，不拆节点。
   function sectionHead(k, hintKey) {
-    return '<div class="section-head"><h2>' + esc(t(k)) + '</h2>' +
-      (hintKey ? '<span class="hint">' + esc(t(hintKey)) + '</span>' : '') + '</div>';
+    return '<div class="section-head"><h2 data-i18n="' + esc(k) + '">' + esc(t(k)) + '</h2>' +
+      (hintKey ? '<span class="hint" data-i18n="' + esc(hintKey) + '">' + esc(t(hintKey)) + '</span>' : '') + '</div>';
   }
   function weatherCity(cid, cityId) {
     if (!WEATHER || !WEATHER.countries || !WEATHER.countries[cid]) return null;
@@ -182,12 +185,39 @@
       b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); });
     });
   }
+  /* E6: index.html 只加载 zh 精简包。切到 en/vi/th/id 时按需补齐完整五语字典
+   * js/i18n.js，加载完成（失败则降级 zh）后再刷新文案和数据。 */
+  var fullI18nPromise = null;
+  function ensureI18nPack(lang) {
+    var current = window.I18N;
+    if (lang === 'zh' || (current && !current.zhOnly)) return Promise.resolve();
+    if (!fullI18nPromise) {
+      fullI18nPromise = new Promise(function (resolve) {
+        var s = document.createElement('script');
+        s.src = 'js/i18n.js';
+        s.onload = resolve;
+        s.onerror = resolve; // 加载失败仍继续，t() 会以 zh 兜底
+        document.head.appendChild(s);
+      });
+    }
+    return fullI18nPromise;
+  }
   function setLang(l) {
-    LANG = l; localStorage.setItem('sea_lang', l);
-    document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
-    document.getElementById('langMenu').classList.remove('open');
-    document.getElementById('langBtn').setAttribute('aria-expanded', 'false');
-    applyI18n(); buildLangMenu(); render();
+    ensureI18nPack(l).then(function () {
+      LANG = l; localStorage.setItem('sea_lang', l);
+      document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+      document.getElementById('langMenu').classList.remove('open');
+      document.getElementById('langBtn').setAttribute('aria-expanded', 'false');
+      applyI18n(); buildLangMenu(); render();
+    });
+  }
+  /* E9: 首屏文案只在真的不同时才写。相同文案重写文本节点会产生一次
+   * 新的 LCP 候选（MutationObserver 也会看到），预渲染路径必须避免。 */
+  function setTextIfChanged(el, text) {
+    if (!el) return false;
+    if (el.textContent === text) return false;
+    el.textContent = text;
+    return true;
   }
   function applyI18n() {
     document.documentElement.lang = LANG === "zh" ? "zh-CN" : LANG;
@@ -195,7 +225,7 @@
     document.getElementById("langBtn").setAttribute("aria-label", t("lang.label"));
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
-      if (k) el.textContent = t(k);
+      if (k) setTextIfChanged(el, t(k));
     });
     var heading = document.querySelector('.footer [data-footer-title]');
     if (heading) {
@@ -689,12 +719,9 @@
   /* =========================================================================
    * 总览页
    * ======================================================================= */
-  function renderOverview() {
-    var html = '';
-
-    // 六国卡片
-    html += '<div class="section">' + sectionHead('home.riskTitle', 'home.riskHint') + '<div class="grid c3">';
-    var ranked = D.countries.map(function (c) {
+  // E9: 抽成纯逻辑，预渲染脚本与浏览器端共用同一套业务规则。
+  function rankedCountries() {
+    return D.countries.map(function (c) {
       var risk = R.countryRisk(WEATHER, c.id, hourKey(c.tz));
       var atMax = c.cities.filter(function (city) {
         var cr = R.cityRisk(weatherCity(c.id, city.id), city, hourKey(c.tz));
@@ -704,14 +731,118 @@
     }).sort(function (a, b) {
       return b.risk.level - a.risk.level || b.atMax - a.atMax || b.risk.rainToday - a.risk.rainToday;
     });
+  }
+  function overviewSummary() {
+    var ranked = rankedCountries();
     var warnings = ranked.filter(function (e) { return e.risk.level >= 2; });
     var watched = ranked.filter(function (e) { return e.risk.level > 0; });
     var normal = ranked.filter(function (e) { return e.risk.level === 0; }).length;
     var summaryKey = !WEATHER || !WEATHER.countries ? 'home.summaryMissing' : warnings.length ? 'home.summaryWarning' : watched.length ? 'home.summaryWatch' : 'home.summaryNormal';
     if (normal === 0 && (summaryKey === 'home.summaryWarning' || summaryKey === 'home.summaryWatch')) summaryKey += 'NoNormal';
     var values = { n: warnings.length, m: normal, countries: (warnings.length ? warnings : watched).slice(0, 3).map(function (e) { return loc(e.country.name); }).join(LANG === 'zh' ? '、' : ', ') };
-    var summary = t(summaryKey).replace(/\{(n|m|countries)\}/g, function (_, key) { return values[key]; });
-    html = '<div class="hero"><h1>' + esc(t('home.heroTitle')) + '</h1><p class="overview-summary">' + esc(summary) + '</p><p>' + esc(t('home.heroSub')) + '</p><a class="btn-primary hero-trips" href="trips.html">' + esc(t('home.myTrips')) + '</a></div>' + html;
+    return t(summaryKey).replace(/\{(n|m|countries)\}/g, function (_, key) { return values[key]; });
+  }
+
+  /* ---------------- E9: 预渲染用的纯 HTML 组装 ----------------
+   * renderOverview() 产出 hero + 风险 + 趋势 + 地图 + 灾害 + 行程。
+   * 基线 62ec684 的 initOverviewDetails() 会把灾害卡片与行程搬进
+   * .home-details 的四个面板。下面用纯字符串操作复现同一最终结构，
+   * 构建时直接写进 index.html，运行时便无需再搬动任何首屏以下的节点。 */
+  var VOID_TAGS = { area:1, base:1, br:1, col:1, embed:1, hr:1, img:1, input:1, link:1, meta:1, param:1, source:1, track:1, wbr:1 };
+  function scanTags(html) {
+    var out = [], i = 0;
+    while (i < html.length) {
+      if (html.charAt(i) !== '<') { i++; continue; }
+      var j = i + 1, q = '';
+      while (j < html.length) {
+        var c = html.charAt(j);
+        if (q) { if (c === q) q = ''; }
+        else if (c === '"' || c === "'") q = c;
+        else if (c === '>') break;
+        j++;
+      }
+      if (j >= html.length) break;
+      var inner = html.slice(i + 1, j);
+      var m = inner.match(/^\/?\s*([^\s/>]+)/);
+      out.push({ start: i, end: j + 1, raw: html.slice(i, j + 1), name: m ? m[1].toLowerCase() : '',
+        closing: /^\//.test(inner), selfClose: /\/\s*$/.test(inner) });
+      i = j + 1;
+    }
+    return out;
+  }
+  function blockEnd(tokens, from) {
+    var depth = 0;
+    for (var k = from; k < tokens.length; k++) {
+      var t = tokens[k];
+      if (VOID_TAGS[t.name] || t.selfClose) continue;
+      if (t.closing) { depth--; if (depth === 0) return t.end; }
+      else depth++;
+    }
+    return -1;
+  }
+  function splitTopBlocks(html) {
+    var tokens = scanTags(html), blocks = [], start = 0, depth = 0;
+    tokens.forEach(function (t) {
+      if (VOID_TAGS[t.name] || t.selfClose) return;
+      if (t.closing) { depth--; if (depth === 0) { blocks.push(html.slice(start, t.end)); start = t.end; } }
+      else depth++;
+    });
+    if (start < html.length) blocks.push(html.slice(start));
+    return blocks.filter(function (b) { return /\S/.test(b); });
+  }
+  function findBlocks(html, test) {
+    var tokens = scanTags(html), out = [];
+    tokens.forEach(function (t, idx) {
+      if (t.closing || VOID_TAGS[t.name] || t.selfClose || !test(t.raw)) return;
+      var end = blockEnd(tokens, idx);
+      if (end > 0) out.push(html.slice(t.start, end));
+    });
+    return out;
+  }
+  function overviewFinalHtml(html) {
+    var parts = splitTopBlocks(html);
+    var hero = parts[0] || '', risk = parts[1] || '', trend = parts[2] || '', map = parts[3] || '';
+    var advisory = parts[4] || '', trip = parts[5] || '';
+    var cards = findBlocks(advisory, function (raw) { return /^<div\b[^>]*class="[^"]*\badv-card\b/.test(raw); });
+    var heads = findBlocks(advisory, function (raw) { return /^<div\b[^>]*class="[^"]*\bsection-head\b/.test(raw); });
+    var extras = findBlocks(advisory, function (raw) {
+      return /^<div\b[^>]*class="[^"]*\bnotice warn\b/.test(raw) ||
+        /^<div\b[^>]*class="hint"[^>]*style="margin-top:10px/.test(raw);
+    });
+    var eventCard = cards[0] || '', controlCard = cards[1] || '', floodCard = cards[2] || '', closureCard = cards[3] || '';
+    var leftover = (heads[0] || '') + extras.join('');
+    var detailHtml = '<div class="section-head"><h2 data-i18n="home.details">' + esc(t('home.details')) + '</h2></div>';
+    var tabs = '<div class="detail-tabs" role="tablist" aria-label="' + esc(t('home.details')) + '">';
+    var panels = '';
+    function addTab(i, key, count, content) {
+      var label = t(key) + (count === undefined ? '' : ' (' + count + ')');
+      tabs += '<button type="button" id="detail-tab-' + i + '" role="tab" aria-controls="detail-panel-' + i +
+        '" aria-selected="' + (i === 3 ? 'true' : 'false') + '" tabindex="' + (i === 3 ? '0' : '-1') + '">' + esc(label) + '</button>';
+      panels += '<details class="detail-panel"' + (i === 3 ? ' open' : '') + '><summary>' + esc(label) + '</summary>' +
+        '<div class="detail-content" id="detail-panel-' + i + '" role="tabpanel" aria-labelledby="detail-tab-' + i + '" tabindex="0">' + content + '</div></details>';
+    }
+    var controlCount = D.countries.reduce(function (n, c) { return n + c.controls.length; }, 0) + ((ADV && ADV.confirmedClosures) || []).length;
+    var floodCount = ((ADV && ADV.flood) || []).filter(function (f) { return f.status === 'ok'; }).length;
+    addTab(0, 'adv.eventTitle', eventsFor(null).length, eventCard);
+    addTab(1, 'adv.ctrlTitle', controlCount, controlCard + leftover + closureCard);
+    addTab(2, 'adv.floodTitle', floodCount, floodCard);
+    addTab(3, 'trip.title', undefined, trip);
+    tabs += '</div>';
+    return hero + risk + trend + map +
+      '<section class="section home-details">' + detailHtml + tabs + panels + '</section>';
+  }
+
+  function renderOverview() {
+    var html = '';
+
+    // 六国卡片
+    html += '<div class="section">' + sectionHead('home.riskTitle', 'home.riskHint') + '<div class="grid c3">';
+    var ranked = rankedCountries();
+    var summary = overviewSummary();
+    html = '<div class="hero"><h1 data-i18n="home.heroTitle">' + esc(t('home.heroTitle')) +
+      '</h1><p class="overview-summary" data-overview-summary>' + esc(summary) +
+      '</p><p data-i18n="home.heroSub">' + esc(t('home.heroSub')) +
+      '</p><a class="btn-primary hero-trips" href="trips.html" data-i18n="home.myTrips">' + esc(t('home.myTrips')) + '</a></div>' + html;
     ranked.forEach(function (entry) {
       var c = entry.country;
       var cr = R.countryRisk(WEATHER, c.id, hourKey(c.tz));
@@ -1200,6 +1331,64 @@
     return html;
   }
 
+  /* ---------------- E9: 预渲染首页的增量刷新 ----------------
+   * 首屏（hero 与风险/趋势/地图三块的 .section-head）一经绘制就不再改动：
+   * 版本一致且语言未变时完全跳过数据刷新；确需刷新时只写数据容器。
+   * 没有 data-prerendered 的页面（国家页等）仍走下面的整页渲染。 */
+  function isPrerenderedOverview() {
+    var main = document.getElementById('main');
+    return PAGE !== 'country' && main && main.getAttribute('data-prerendered') === '1';
+  }
+  function setHtmlIfChanged(el, html) {
+    if (!el || el.innerHTML === html) return false;
+    el.innerHTML = html;
+    return true;
+  }
+  function updatePrerenderedNotice(main, stale) {
+    var notice = null;
+    Array.from(main.children).forEach(function (ch) {
+      if (ch.nodeType === 1 && ch.classList && ch.classList.contains('notice') && ch.classList.contains('warn')) notice = ch;
+    });
+    var want = !WEATHER ? t('app.error') : stale ? t('app.stale') : null;
+    if (want === null) { if (notice) notice.remove(); return; }
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.className = 'notice warn';
+      notice.style.marginBottom = '12px';
+      main.insertBefore(notice, main.firstChild);
+    }
+    setTextIfChanged(notice, want);
+  }
+  function refreshFooterDefs() {
+    var method = document.querySelector('.footer-method');
+    if (!method) return;
+    var box = document.createElement('div');
+    box.innerHTML = defSection(true);
+    var fresh = box.firstChild;
+    var old = method.querySelector('#defs');
+    var live = old ? old.parentElement : null;
+    if (!live) { method.insertAdjacentHTML('beforeend', defSection(true)); return; }
+    if (live.outerHTML !== fresh.outerHTML) live.outerHTML = fresh.outerHTML;
+  }
+  function refreshPrerenderedData(main) {
+    var freshBox = document.createElement('div');
+    freshBox.innerHTML = overviewFinalHtml(renderOverview());
+    setHtmlIfChanged(main.querySelector('.grid.c3'), (freshBox.querySelector('.grid.c3') || {}).innerHTML || '');
+    setHtmlIfChanged(main.querySelector('.section .panel'), (freshBox.querySelector('.section .panel') || {}).innerHTML || '');
+    // home-details 在首屏以下：保留标题节点，重建 tabs / panels。
+    var live = main.querySelector('.section.home-details');
+    var fresh = freshBox.querySelector('.section.home-details');
+    if (live && fresh) {
+      Array.from(live.children).forEach(function (ch) {
+        if (!ch.classList.contains('section-head')) ch.remove();
+      });
+      Array.from(fresh.children).forEach(function (ch) {
+        if (!ch.classList.contains('section-head')) live.appendChild(ch.cloneNode(true));
+      });
+    }
+    refreshFooterDefs();
+  }
+
   /* ---------------- 主流程 ---------------- */
   function render() {
     updateSeo();
@@ -1210,6 +1399,31 @@
     if (WEATHER && WEATHER.meta && WEATHER.meta.generatedAt) {
       var age = (Date.now() - new Date(WEATHER.meta.generatedAt).getTime()) / 3600000;
       stale = !isNaN(age) && age > 36;
+    }
+    if (isPrerenderedOverview()) {
+      var prerenderedAt = main.getAttribute('data-weather-generated-at') || '';
+      var currentAt = (WEATHER && WEATHER.meta && WEATHER.meta.generatedAt)
+        ? String(WEATHER.meta.generatedAt) : '';
+      var prerenderedLang = main.getAttribute('data-prerendered-lang') || 'zh';
+      var dataChanged = !WEATHER || !currentAt || prerenderedAt !== currentAt;
+      var langChanged = LANG !== prerenderedLang;
+      var shouldRefresh = dataChanged || langChanged;
+      var wantSummary = !WEATHER ? t('app.error') : stale ? t('app.stale') :
+        shouldRefresh ? overviewSummary() : null;
+      if (wantSummary !== null) setTextIfChanged(main.querySelector('.overview-summary'), wantSummary);
+      updatePrerenderedNotice(main, stale);
+      if (shouldRefresh) {
+        refreshPrerenderedData(main);
+        main.setAttribute('data-weather-generated-at', currentAt || prerenderedAt);
+        main.setAttribute('data-prerendered-lang', LANG);
+      }
+      initOverviewDetails();
+      initTrip(null);
+      initMap();
+      applyI18nDynamic();
+      notifyTrips();
+      main.setAttribute('aria-busy', 'false');
+      return;
     }
     var warn = !WEATHER ? '<div class="notice warn" style="margin-bottom:12px">' + esc(t('app.error')) + '</div>' :
       (stale ? '<div class="notice warn" style="margin-bottom:12px">' + esc(t('app.stale')) + '</div>' : '');
@@ -1226,9 +1440,50 @@
   // Reuse the advisory content so overview and country data stay in sync.
   var detailedMedia = window.matchMedia('(min-width:640px)');
   var detailedCleanup = null;
+  /* E9: 预渲染的最终结构已经在 HTML 中（灾害/管制卡片与 #trip 都在
+   * home-details 面板里），这里只绑定交互，幂等且绝不重组节点。 */
+  function bindPreDetails(section) {
+    var tabs = section.querySelector('.detail-tabs');
+    if (!tabs) return;
+    var buttons = Array.from(tabs.querySelectorAll('button[role="tab"]'));
+    var panels = Array.from(section.querySelectorAll('.detail-panel'));
+    var selected = 3;
+    function select(i) { selected = i; sync(); }
+    function sync() {
+      var desktop = detailedMedia.matches;
+      tabs.hidden = !desktop;
+      panels.forEach(function (panel, i) {
+        panel.hidden = desktop && i !== selected;
+        panel.open = desktop && i === selected;
+        var content = panel.querySelector('.detail-content');
+        if (!content || !buttons[i]) return;
+        if (desktop) { content.setAttribute('role', 'tabpanel'); content.setAttribute('aria-labelledby', buttons[i].id); content.tabIndex = 0; }
+        else { content.removeAttribute('role'); content.removeAttribute('aria-labelledby'); content.removeAttribute('tabindex'); }
+        buttons[i].setAttribute('aria-selected', String(i === selected));
+        buttons[i].tabIndex = i === selected ? 0 : -1;
+      });
+    }
+    buttons.forEach(function (button, i) {
+      button.addEventListener('click', function () { select(i); });
+      button.addEventListener('keydown', function (event) {
+        var next = event.key === 'ArrowRight' ? (i + 1) % buttons.length :
+          event.key === 'ArrowLeft' ? (i + buttons.length - 1) % buttons.length :
+          event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : null;
+        if (next !== null) { event.preventDefault(); select(next); buttons[next].focus(); }
+      });
+    });
+    sync();
+    detailedMedia.addEventListener('change', sync);
+    detailedCleanup = function () { detailedMedia.removeEventListener('change', sync); };
+  }
   function initOverviewDetails() {
-    if (detailedCleanup) detailedCleanup();
+    if (detailedCleanup) { detailedCleanup(); detailedCleanup = null; }
     var main = document.getElementById('main');
+    var existing = main.querySelector('.section.home-details');
+    if (existing && existing.querySelector('.detail-tabs button')) {
+      bindPreDetails(existing);
+      return;
+    }
     var advisory = main.querySelector('.adv-grid').parentElement;
     var cards = Array.from(advisory.querySelectorAll('.adv-card'));
     var section = document.createElement('section');
@@ -1379,7 +1634,7 @@
   function applyI18nDynamic() {
     document.querySelectorAll('#main [data-i18n]').forEach(function (el) {
       var k = el.getAttribute('data-i18n');
-      if (k) el.textContent = t(k);
+      if (k) setTextIfChanged(el, t(k));
     });
   }
 
@@ -1393,6 +1648,8 @@
   }
 
   async function boot() {
+    // E6: 记住的语言不是 zh 时，先补齐完整字典再做首屏文案渲染。
+    await ensureI18nPack(LANG);
     applyI18n(); buildLangMenu();
     document.getElementById('langBtn').addEventListener('click', function (e) {
       e.stopPropagation();
