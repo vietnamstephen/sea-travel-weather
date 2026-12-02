@@ -135,7 +135,7 @@ const staleText = PR.t('app.stale');
 const inlineScript = '<script>(function(){var m=document.getElementById("main");' +
   'if(!m||m.getAttribute("data-prerendered")!=="1")return;' +
   'var a=m.getAttribute("data-weather-generated-at")||"";var g=Date.parse(a);' +
-  'if(!isNaN(g)&&Date.now()-g>36*3600000){var txt=' + JSON.stringify(staleText) + ';' +
+  'if(!isNaN(g)&&Date.now()-g>36*3600000){var txt=' + JSON.stringify(staleText).replace(/</g, '\\u003c') + ';' +
   'var s=m.querySelector(".overview-summary");if(s&&s.textContent!==txt)s.textContent=txt;' +
   'var n=document.createElement("div");n.className="notice warn";n.style.marginBottom="12px";' +
   'n.textContent=txt;m.insertBefore(n,m.firstChild);}})();</script>';

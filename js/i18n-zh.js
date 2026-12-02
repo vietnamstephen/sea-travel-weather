@@ -157,6 +157,7 @@
     "nav.section": ["按国家查看"],
     "lang.label": ["语言"],
     "lang.menuTitle": ["切换显示语言"],
+    "lang.packFail": ["语言包加载失败，已切换为全中文显示，请稍后重试切换语言。"],
     "lang.zh": ["中文"],
     "lang.en": ["English"],
     "lang.vi": ["Tiếng Việt"],

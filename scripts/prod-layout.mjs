@@ -97,6 +97,17 @@ async function measure(browser, site, { checkSettings }) {
   await fontPage.waitForTimeout(300);
   result['homeFonts@1280'] = await fontPage.evaluate(() => document.documentElement.scrollHeight);
   await fontPage.close();
+  // Thai variant: the page language itself is Thai, so the swapped Noto Sans
+  // Thai faces change line metrics. Measured at both widths, never HARD_CAP'd.
+  for (const width of [1280, 390]) {
+    const thPage = await prodPage(browser, site, width, { allowFonts: true });
+    await thPage.goto(`${PROD}/index.html?lang=th`, { waitUntil: 'networkidle' });
+    await thPage.evaluate(makeTopbarStatic);
+    await thPage.evaluate(() => document.fonts.ready);
+    await thPage.waitForTimeout(300);
+    result[`homeThFonts@${width}`] = await thPage.evaluate(() => document.documentElement.scrollHeight);
+    await thPage.close();
+  }
   return result;
 }
 
@@ -107,6 +118,22 @@ async function homeCLS(browser, site, width) {
     new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
   });
   await page.goto(`${PROD}/index.html?lang=zh`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2000);
+  const value = Number((await page.evaluate(() => window.__cls)).toFixed(4));
+  await page.close();
+  return value;
+}
+
+async function homeThFontsCLS(browser, site, width) {
+  const page = await prodPage(browser, site, width, { allowFonts: true });
+  await page.addInitScript(() => {
+    window.__cls = 0;
+    new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+  });
+  await page.goto(`${PROD}/index.html?lang=th`, { waitUntil: 'networkidle' });
+  await page.evaluate(makeTopbarStatic);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
   await page.waitForTimeout(2000);
   const value = Number((await page.evaluate(() => window.__cls)).toFixed(4));
   await page.close();
@@ -126,6 +153,14 @@ async function measureCLS(browser, baseDir, root) {
     }
     cls[`homeCLS@${width}`] = { main, pr, mainMedian: median(main), prMedian: median(pr) };
   }
+  for (const width of [1280, 390]) {
+    const main = [], pr = [];
+    for (let i = 0; i < CLS_ROUNDS; i++) {
+      main.push(await homeThFontsCLS(browser, baseDir, width));
+      pr.push(await homeThFontsCLS(browser, root, width));
+    }
+    cls[`homeThFontsCLS@${width}`] = { main, pr, mainMedian: median(main), prMedian: median(pr) };
+  }
   return cls;
 }
 
@@ -138,7 +173,7 @@ export async function assertProdLayout(browser, root) {
     const failures = [];
     for (const [key, value] of Object.entries(pr)) {
       if (value > main[key]) failures.push(`HEIGHT ${key}: PR ${value}px taller than ${base.ref} ${main[key]}px`);
-      if (key.endsWith('@1280') && !key.startsWith('home@') && !key.startsWith('homeFonts@') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
+      if (key.endsWith('@1280') && !key.startsWith('home@') && !key.startsWith('homeFonts@') && !key.startsWith('homeThFonts@') && value > HARD_CAP) failures.push(`HEIGHT ${key}: ${value}px over the ${HARD_CAP}px cap`);
     }
     for (const [key, c] of Object.entries(cls)) {
       if (c.prMedian > c.mainMedian + CLS_TOLERANCE) failures.push(`CLS ${key}: PR median ${c.prMedian} > ${base.ref} median ${c.mainMedian} + ${CLS_TOLERANCE} (PR ${c.pr.join(',')}; main ${c.main.join(',')})`);

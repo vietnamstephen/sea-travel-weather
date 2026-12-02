@@ -167,6 +167,7 @@
 
     'lang.label': ['语言', 'Language', 'Ngôn ngữ', 'ภาษา', 'Bahasa'],
     'lang.menuTitle': ['切换显示语言', 'Switch display language', 'Đổi ngôn ngữ hiển thị', 'เปลี่ยนภาษาที่แสดง', 'Ganti bahasa tampilan'],
+    'lang.packFail': ['语言包加载失败，已切换为全中文显示，请稍后重试切换语言。', 'Language pack failed to load — showing Chinese. Please retry switching languages later.', 'Không tải được gói ngôn ngữ — đang hiển thị tiếng Trung. Vui lòng thử lại sau.', 'โหลดชุดภาษาไม่สำเร็จ กำลังแสดงภาษาจีน โปรดลองใหม่ภายหลัง', 'Paket bahasa gagal dimuat — menampilkan bahasa Tionghoa. Silakan coba lagi nanti.'],
     'lang.zh': ['中文', '中文', 'Tiếng Trung', 'จีน', 'Tionghoa'],
     'lang.en': ['English', 'English', 'Tiếng Anh', 'อังกฤษ', 'Inggris'],
     'lang.vi': ['Tiếng Việt', 'Vietnamese', 'Tiếng Việt', 'เวียดนาม', 'Vietnam'],

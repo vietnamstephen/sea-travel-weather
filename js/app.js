@@ -45,14 +45,16 @@
     var banner = document.createElement('section'); banner.className = 'consent-banner'; banner.setAttribute('role', 'dialog'); banner.hidden = true;
     banner.innerHTML = '<p data-consent-copy></p><div><button type="button" class="pill" data-consent-accept></button><button type="button" class="pill" data-consent-reject></button></div>';
     document.body.appendChild(banner);
+    // 每次绘制都读当前字典：完整语言包加载完 / 切换语言后 window.I18N 会被替换。
+    // 放在 initConsent 内，便于只截取本函数的单测也能独立运行。
+    function bannerT(key) { return (window.I18N || I).t(key, LANG || 'zh'); }
     function paint() {
-      var l = LANG || 'zh';
-      banner.setAttribute('aria-label', I.t('consent.settings', l));
-      banner.querySelector('[data-consent-copy]').textContent = I.t('consent.copy', l);
+      banner.setAttribute('aria-label', bannerT('consent.settings'));
+      banner.querySelector('[data-consent-copy]').textContent = bannerT('consent.copy');
       ['accept', 'reject'].forEach(function (action) {
         var button = banner.querySelector('[data-consent-' + action + ']');
-        button.textContent = I.t('consent.' + action, l);
-        button.setAttribute('aria-label', I.t('consent.' + action + 'Label', l));
+        button.textContent = bannerT('consent.' + action);
+        button.setAttribute('aria-label', bannerT('consent.' + action + 'Label'));
       });
     }
     window.SEA_CONSENT = { open: function () { paint(); banner.hidden = false; }, refresh: paint };
@@ -188,26 +190,65 @@
   /* E6: index.html 只加载 zh 精简包。切到 en/vi/th/id 时按需补齐完整五语字典
    * js/i18n.js，加载完成（失败则降级 zh）后再刷新文案和数据。 */
   var fullI18nPromise = null;
+  var I18N_NOTICE_ID = 'i18nFallbackNotice';
   function ensureI18nPack(lang) {
     var current = window.I18N;
-    if (lang === 'zh' || (current && !current.zhOnly)) return Promise.resolve();
+    if (lang === 'zh' || (current && !current.zhOnly)) return Promise.resolve(true);
     if (!fullI18nPromise) {
       fullI18nPromise = new Promise(function (resolve) {
         var s = document.createElement('script');
         s.src = 'js/i18n.js';
-        s.onload = resolve;
-        s.onerror = resolve; // 加载失败仍继续，t() 会以 zh 兜底
+        s.onload = function () { resolve(true); };
+        s.onerror = function () {
+          // 失败不缓存：清掉 Promise 和失败的 script，下次切换语言会重新请求。
+          fullI18nPromise = null;
+          if (s.parentNode) s.parentNode.removeChild(s);
+          resolve(false);
+        };
         document.head.appendChild(s);
       });
     }
     return fullI18nPromise;
   }
+  // 加载失败后所有可见文案统一回到 zh；提示用现有 notice warn 结构，不新增 CSS。
+  function applyZhFallback() {
+    LANG = 'zh';
+    try { localStorage.setItem('sea_lang', 'zh'); } catch (e) { /* storage may be disabled */ }
+    document.documentElement.setAttribute('lang', 'zh-CN');
+  }
+  function clearI18nNotice() {
+    var old = document.getElementById(I18N_NOTICE_ID);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+  function showI18nNotice() {
+    clearI18nNotice();
+    var main = document.getElementById('main');
+    if (!main) return;
+    // 包一层：updatePrerenderedNotice 只检查 #main 的直接 .notice.warn 子节点，
+    // 这样失败提示不会被天气过期/缺数据的 notice 覆盖或移除。
+    var wrap = document.createElement('div');
+    var notice = document.createElement('div');
+    notice.id = I18N_NOTICE_ID;
+    notice.className = 'notice warn';
+    notice.setAttribute('role', 'status');
+    notice.textContent = t('lang.packFail');
+    wrap.appendChild(notice);
+    main.insertBefore(wrap, main.firstChild);
+  }
   function setLang(l) {
-    ensureI18nPack(l).then(function () {
-      LANG = l; localStorage.setItem('sea_lang', l);
-      document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+    ensureI18nPack(l).then(function (ok) {
       document.getElementById('langMenu').classList.remove('open');
       document.getElementById('langBtn').setAttribute('aria-expanded', 'false');
+      if (ok === false) {
+        applyZhFallback();
+        applyI18n(); buildLangMenu(); render();
+        showI18nNotice();
+        return;
+      }
+      LANG = l;
+      try { localStorage.setItem('sea_lang', l); } catch (e) { /* storage may be disabled */ }
+      document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+      clearI18nNotice();
       applyI18n(); buildLangMenu(); render();
     });
   }
@@ -1649,7 +1690,9 @@
 
   async function boot() {
     // E6: 记住的语言不是 zh 时，先补齐完整字典再做首屏文案渲染。
-    await ensureI18nPack(LANG);
+    var packed = await ensureI18nPack(LANG);
+    var failed = packed === false;
+    if (failed) applyZhFallback(); else clearI18nNotice();
     applyI18n(); buildLangMenu();
     document.getElementById('langBtn').addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1692,6 +1735,7 @@
       ADV = null;       // 缺文件时管制/灾害板块按「无数据」呈现
     }
     render();
+    if (failed) showI18nNotice();
   }
 
   boot();
