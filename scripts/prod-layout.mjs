@@ -131,7 +131,7 @@ async function homeThFontsCLS(browser, site, width) {
     new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
   });
   await page.goto(`${PROD}/index.html?lang=th`, { waitUntil: 'networkidle' });
-  await page.evaluate(makeTopbarStatic);
+  // CLS 口径与 homeCLS() 一致：不调用 makeTopbarStatic，保留真实加载的布局偏移。
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
   await page.waitForTimeout(2000);

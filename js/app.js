@@ -191,6 +191,7 @@
    * js/i18n.js，加载完成（失败则降级 zh）后再刷新文案和数据。 */
   var fullI18nPromise = null;
   var I18N_NOTICE_ID = 'i18nFallbackNotice';
+  var I18N_NOTICE_WRAP_ID = 'i18nFallbackNoticeWrap';
   function ensureI18nPack(lang) {
     var current = window.I18N;
     if (lang === 'zh' || (current && !current.zhOnly)) return Promise.resolve(true);
@@ -198,13 +199,18 @@
       fullI18nPromise = new Promise(function (resolve) {
         var s = document.createElement('script');
         s.src = 'js/i18n.js';
-        s.onload = function () { resolve(true); };
-        s.onerror = function () {
+        function fail() {
           // 失败不缓存：清掉 Promise 和失败的 script，下次切换语言会重新请求。
           fullI18nPromise = null;
           if (s.parentNode) s.parentNode.removeChild(s);
           resolve(false);
+        }
+        s.onload = function () {
+          // HTTP 200 也可能拿到空脚本/被劫持的内容：必须确认完整包真的替换了精简包。
+          if (window.I18N && !window.I18N.zhOnly) { resolve(true); return; }
+          fail();
         };
+        s.onerror = fail;
         document.head.appendChild(s);
       });
     }
@@ -213,10 +219,13 @@
   // 加载失败后所有可见文案统一回到 zh；提示用现有 notice warn 结构，不新增 CSS。
   function applyZhFallback() {
     LANG = 'zh';
+    if (window.SEA_APP) window.SEA_APP.lang = 'zh';
     try { localStorage.setItem('sea_lang', 'zh'); } catch (e) { /* storage may be disabled */ }
     document.documentElement.setAttribute('lang', 'zh-CN');
   }
   function clearI18nNotice() {
+    var wrap = document.getElementById(I18N_NOTICE_WRAP_ID);
+    if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
     var old = document.getElementById(I18N_NOTICE_ID);
     if (old && old.parentNode) old.parentNode.removeChild(old);
   }
@@ -227,6 +236,7 @@
     // 包一层：updatePrerenderedNotice 只检查 #main 的直接 .notice.warn 子节点，
     // 这样失败提示不会被天气过期/缺数据的 notice 覆盖或移除。
     var wrap = document.createElement('div');
+    wrap.id = I18N_NOTICE_WRAP_ID;
     var notice = document.createElement('div');
     notice.id = I18N_NOTICE_ID;
     notice.className = 'notice warn';
@@ -235,8 +245,12 @@
     wrap.appendChild(notice);
     main.insertBefore(wrap, main.firstChild);
   }
+  var langRequestSeq = 0;
   function setLang(l) {
+    var seq = ++langRequestSeq;
     ensureI18nPack(l).then(function (ok) {
+      // 快速连续切换时只有最后一次选择生效，之前的异步回调直接丢弃。
+      if (seq !== langRequestSeq) return;
       document.getElementById('langMenu').classList.remove('open');
       document.getElementById('langBtn').setAttribute('aria-expanded', 'false');
       if (ok === false) {
