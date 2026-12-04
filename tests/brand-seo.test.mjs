@@ -6,26 +6,60 @@ import vm from 'node:vm';
 const root = new URL('../', import.meta.url);
 const read = file => fs.readFileSync(new URL(file, root), 'utf8');
 
-test('GA4 loads directly only on the production host', () => {
+test('GA4 remains gated to production and waits for consent', () => {
   const app = read('js/app.js');
   assert.match(app, /var GA_MEASUREMENT_ID = 'G-GX775Z6J31'/);
-  assert.match(app, /if \(GA_MEASUREMENT_ID && location\.hostname === 'vietnamstephen\.github\.io'\)\s*\{/);
-  const block = app.match(/if \(GA_MEASUREMENT_ID && location\.hostname === 'vietnamstephen\.github\.io'\)\s*\{([\s\S]*?)\n  \}/)?.[1] || '';
-  assert.match(block, /gtag\/js/);
-  assert.match(block, /window\.gtag\('config', GA_MEASUREMENT_ID\)/);
-  assert.doesNotMatch(block, /googletagmanager\.com\/gtm\.js|GTM-MWQ554GB/);
-  for (const [hostname, id, expected] of [
-    ['vietnamstephen.github.io', 'G-GX775Z6J31', 1], ['localhost', 'G-GX775Z6J31', 0],
-    ['127.0.0.1', 'G-GX775Z6J31', 0], ['vietnamstephen.github.io', '', 0]
-  ]) {
-    let injections = 0;
-    vm.runInNewContext(`if (GA_MEASUREMENT_ID && location.hostname === 'vietnamstephen.github.io') {${block}\n}`, {
-      GA_MEASUREMENT_ID: id, location: { hostname }, document: { createElement: () => ({}), head: { appendChild: () => injections++ } },
-      window: { dataLayer: [] }, encodeURIComponent
-    });
-    assert.equal(injections, expected, `${hostname} with ID ${id || '(empty)'}`);
-  }
+  assert.match(app, /var consentEnabled = GA_MEASUREMENT_ID && location\.hostname === 'vietnamstephen\.github\.io'/);
+  assert.match(app, /if \(consentEnabled\) initConsent\(\)/);
+  assert.match(app, /gtag\('consent', 'default', \{ ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' \}\)/);
+  assert.match(app, /function loadAnalytics\(\)[\s\S]*?googletagmanager\.com\/gtag\/js[\s\S]*?gtag\('config', GA_MEASUREMENT_ID\)/);
+  assert.match(app, /if \(value === 'accepted'\)[\s\S]*?loadAnalytics\(\)/);
+  assert.doesNotMatch(app, /googletagmanager\.com\/gtm\.js|GTM-MWQ554GB/);
 });
+
+const production = 'vietnamstephen.github.io';
+const measurementId = 'G-GX775Z6J31';
+for (const [hostname, id, choice, expected] of [
+  [production, measurementId, 'accepted', 1],
+  ['localhost', measurementId, 'accepted', 0],
+  ['127.0.0.1', measurementId, 'accepted', 0],
+  [production, '', 'accepted', 0],
+  [production, measurementId, 'rejected', 0],
+  [production, measurementId, null, 0],
+]) {
+  test(`GA4 injection count on ${hostname}, ID ${id || '(empty)'}, consent ${choice || '(unset)'}`, () => {
+    const scripts = [];
+    const window = { SEA_RISK: {}, I18N: { order: { en: 1 }, t: key => key } };
+    const banner = {
+      setAttribute() {},
+      querySelector: () => ({ addEventListener() {}, setAttribute() {} }),
+    };
+    const document = {
+      createElement: tag => tag === 'script' ? { dataset: {} } : banner,
+      head: { appendChild: script => scripts.push(script) },
+      querySelector: selector => selector === 'script[data-sea-gtag]' &&
+        scripts.find(script => 'seaGtag' in script.dataset),
+      documentElement: { setAttribute() {} },
+      body: {
+        appendChild() {},
+        getAttribute: name => ({ 'data-page': 'country', 'data-country': 'th' })[name],
+      },
+      addEventListener() {},
+    };
+    // A shared country URL finishes consent initialization and redirects before weather rendering.
+    const context = {
+      window, document, URLSearchParams,
+      location: { hostname, search: '?lang=en&c=vn', hash: '', replace() {} },
+      localStorage: { getItem: key => key === 'sea_analytics_consent' ? choice : null },
+    };
+    const app = read('js/app.js').replace(`'${measurementId}'`, `'${id}'`);
+    for (let run = 0; run < 2; run++) {
+      vm.runInNewContext(app, context);
+      assert.deepEqual(scripts.map(script => script.src),
+        expected ? [`https://www.googletagmanager.com/gtag/js?id=${id}`] : []);
+    }
+  });
+}
 
 test('all five localized brand strings follow the approved spelling', () => {
   const i18n = read('js/i18n.js');

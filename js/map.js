@@ -80,7 +80,7 @@
       '</div></div>' +
       '<div class="map-subbar">' +
         '<span class="map-time-label">' + esc(t('map.radarTime')) + '</span>' +
-        '<input type="range" id="mapTime" min="0" max="0" value="0" disabled>' +
+        '<input type="range" id="mapTime" aria-label="' + esc(t('map.radarTime')) + '" min="0" max="0" value="0" disabled>' +
         '<button type="button" class="map-mini" id="mapPlay">▶ ' + esc(t('map.play')) + '</button>' +
         '<a class="map-mini" id="mapTraffic" target="_blank" rel="noopener">🚗 ' + esc(t('map.traffic')) + '</a>' +
         '<a class="map-mini" id="mapStorms" href="https://zoom.earth/storms/" target="_blank" rel="noopener">🌀 ' + esc(t('map.storms')) + '</a>' +

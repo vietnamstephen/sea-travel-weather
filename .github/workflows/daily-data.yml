@@ -114,7 +114,8 @@ jobs:
           date = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).strftime('%Y-%m-%d %H:%M')
           commit = '见本提交' if result == 'PUSHED' else '—'
           executor = f"[GitHub Actions ({os.environ['EVENT']})]({os.environ['RUN_URL']})"
-          with Path('docs/ops/run-log.md').open('a') as log:
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as log:
+              log.write('| 时间 (GMT+7) | 数据生成 | 结果 | 提交 | 执行者 |\n|---|---|---|---|---|\n')
               log.write(f'| {date} | {generated} | {result} | {commit} | {executor} |\n')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write(f'result={result}\ngenerated={generated}\ndate={date}\ndata_changed={str(changed).lower()}\n')
@@ -132,11 +133,9 @@ jobs:
         run: |
           git config user.name vietnamstephen
           git config user.email vietnamstephen@users.noreply.github.com
-          git add -- data/ docs/ops/run-log.md
+          git add -- data/
           if [ "$DATA_CHANGED" = true ]; then
             git commit -m "weather data update $GENERATED"
-          else
-            git commit -m "ops: run-log $DATE $RESULT"
           fi
           for attempt in 1 2 3; do
             if git pull --rebase origin main && git push origin HEAD:main; then

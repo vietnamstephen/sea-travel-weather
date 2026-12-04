@@ -3,9 +3,9 @@
    =========================================================================== */
 :root{
   --bg:#f4f6fa; --panel:#ffffff; --panel2:#f8fafc; --line:#e2e8f0;
-  --txt:#16202e; --sub:#596579; --muted:#6b7280;
-  --red:#d92d20; --orange:#e0620d; --yellow:#b78103; --green:#0f9956;
-  --blue:#1f6feb; --blue-soft:#eaf1ff; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+  --txt:#16202e; --sub:#596579; --muted:#596579;
+  --red:#b42318; --orange:#b54708; --yellow:#765400; --green:#087443;
+  --blue:#1559c9; --blue-soft:#eaf1ff; --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
   --radius:14px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
@@ -25,6 +25,7 @@ button{cursor:pointer}
 .brand-title{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-sub{font-size:var(--body-size,14px);color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(min-width:961px){.topbar-right{min-height:44px}}
 .stamp{font-size:var(--body-size,14px);color:var(--sub);background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;white-space:nowrap}
 .stamp b{color:var(--txt);font-weight:700}
 .stamp.stale{background:#fff6e6;border-color:#f0c674;color:#8a5a00}
@@ -47,7 +48,7 @@ button{cursor:pointer}
 .shell{max-width:1440px;margin:0 auto;padding:18px 20px 30px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:960px){.shell{grid-template-columns:1fr;gap:12px}}
 .sidebar{position:sticky;top:76px;min-width:0}
-@media(max-width:960px){.sidebar{position:static}}
+@media(max-width:960px){.sidebar{position:static;min-height:62px}}
 .nav-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px}
 .nav-label{font-size:var(--body-size,14px);color:var(--muted);font-weight:800;letter-spacing:.6px;padding:4px 10px 8px}
 .nav-link{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;color:var(--txt);font-size:var(--body-size,14px);font-weight:600;margin-bottom:2px}
@@ -67,6 +68,7 @@ button{cursor:pointer}
   .nav-link .mini{display:none}
 }
 .main{min-width:0}
+body[data-page="overview"] .main,body[data-page="country"] .main{min-height:100vh}
 
 /* ---------------- generic blocks ---------------- */
 .hero{background:linear-gradient(120deg,#eef4ff 0%,#f3fbfb 100%);border:1px solid #dbe7fb;border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
@@ -193,10 +195,17 @@ button{cursor:pointer}
 
 /* ---------------- footer ---------------- */
 .footer{max-width:1440px;margin:0 auto;padding:0 20px 40px}
+.footer>.panel{contain:layout}
 .footer .panel{font-size:var(--body-size,14px);color:var(--sub);line-height:1.7}
-.footer h4{font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
+.footer :is(h4,h2[data-footer-title]){font-size:var(--body-size,14px);color:var(--txt);margin-bottom:6px}
 .footer p + p{margin-top:6px}
 .footer .credit{margin-top:10px;text-align:center;font-size:var(--body-size,14px);color:var(--muted)}
+.footer :is(summary,h4,h2[data-footer-title]) > :is(a,button){margin-inline-start:.75em;font:inherit;font-weight:400}
+.footer [data-cookie-settings]{display:inline-flex;align-items:center;min-height:44px;margin-block:-12px;vertical-align:middle;border:0;background:none;color:var(--blue);text-decoration:underline;padding:0;font:inherit}
+.consent-banner{position:fixed;z-index:10000;left:16px;right:16px;bottom:16px;max-width:760px;margin:0 auto;padding:16px 20px;background:var(--panel,#fff);color:var(--txt,#18212f);border:1px solid var(--line,#ccd3dc);border-radius:14px;box-shadow:0 8px 32px #0003;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.consent-banner[hidden]{display:none}.consent-banner p{margin:0}.consent-banner div{display:flex;gap:8px;flex-shrink:0}.consent-banner button{min-height:44px;cursor:pointer}
+.payment-agreement{font-size:.88em;margin:8px 0 0}
+@media(max-width:560px){.consent-banner{left:10px;right:10px;bottom:10px;display:block}.consent-banner div{margin-top:10px}}
 .loading{padding:30px;text-align:center;color:var(--sub);font-size:var(--body-size,14px)}
 
 /* ===========================================================================
@@ -216,7 +225,7 @@ button{cursor:pointer}
 .map-tg input{accent-color:var(--blue);cursor:pointer}
 .map-subbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line);font-size:var(--body-size,14px);color:var(--sub)}
 .map-time-label{min-width:150px;font-weight:700;color:var(--txt);font-size:var(--body-size,14px)}
-.map-subbar input[type=range]{flex:1;min-width:120px;max-width:260px;accent-color:var(--blue)}
+.map-subbar input[type=range]{flex:1;min-width:96px;max-width:260px;accent-color:var(--blue)}
 .map-mini{border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:8px;padding:5px 10px;font-size:var(--body-size,14px);font-weight:700;white-space:nowrap}
 .map-mini:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
 .map-stage{position:relative;height:440px;background:#eaf3fb}
@@ -551,7 +560,7 @@ html[lang="th"] body, html[lang="th"] button, html[lang="th"] input, html[lang="
 .map-legend-col > summary::after{content:" ▸"}
 .map-legend-col[open] > summary::after{content:" ▾"}
 .footer-notes summary{cursor:pointer;font-weight:700;padding:6px 0}
-.footer-notes h4{margin-top:14px}
+.footer-notes :is(h2,h4){margin-top:14px}
 .footer-notes p{margin-top:8px}
 /* Country pages: compact summaries with all detailed content retained in panels. */
 body[data-page="country"] .main{min-width:0}
@@ -570,7 +579,8 @@ body[data-page="country"] .main{min-width:0}
 .country-cities .city-extra{display:none}
 .country-cities.show-all .city-extra{display:block}
 .country-details [hidden]{display:none!important}
-.country-details .section{margin-top:12px;margin-bottom:12px}
+.country-details .section{margin-top:8px;margin-bottom:8px}
+.country-details .panel{padding:12px}
 .country-details .detail-tabs{position:relative}
 .country-details .list-item{padding:10px 0}
 .country-details .airline-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -742,7 +752,7 @@ body[data-page="country"] .footer summary{cursor:pointer;font-weight:700}
   box-sizing:border-box;
   border:1px solid var(--line);
   border-radius:8px;
-  padding:8px 10px;
+  padding:6px 8px;
   background:var(--panel);
 }
 

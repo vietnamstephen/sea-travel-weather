@@ -8,7 +8,8 @@
 <title>椰途 · 马来西亚</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="country" data-country="my">
@@ -37,12 +38,12 @@
 
 <div class="shell">
   <aside class="sidebar"><nav class="nav-card" id="nav"></nav></aside>
-  <main class="main" id="main" tabindex="-1"><div class="loading" data-i18n="app.loading">正在载入天气数据…</div></main>
+  <main class="main" id="main" tabindex="-1" aria-busy="true"><div class="loading" data-i18n="app.loading">正在载入天气数据…</div></main>
 </div>
 
 <div class="footer">
   <div class="panel">
-    <details class="footer-notes"><summary data-i18n="footer.disclaimerTitle">重要说明</summary>
+    <details class="footer-notes"><summary data-footer-title data-i18n="footer.disclaimerTitle">重要说明</summary>
     <p data-i18n="footer.disclaimer"></p></details>
     <details class="footer-method"><summary data-i18n="footer.sources">数据来源与方法</summary>
     <p data-i18n="footer.method"></p></details>
@@ -50,13 +51,13 @@
   </div>
 </div>
 
-<script src="js/data.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/risk.js"></script>
-<script src="js/outfit.js"></script>
-<script src="js/config.js"></script>
-<script src="js/account.js"></script>
-<script src="js/map.js"></script>
-<script src="js/app.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/i18n.js"></script>
+<script defer src="js/risk.js"></script>
+<script defer src="js/outfit.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/account.js"></script>
+<script defer src="js/map.js"></script>
+<script defer src="js/app.js"></script>
 </body>
 </html>
