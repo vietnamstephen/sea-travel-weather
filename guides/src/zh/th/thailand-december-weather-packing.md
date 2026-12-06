@@ -6,7 +6,6 @@ date: 2026-11-20
 city: bangkok
 lang: zh
 cover: "cover-th-december-weather-packing-r2.jpg"
-draft: true
 ---
 
 <!-- 编辑备注（不渲染）：目标词 泰国12月天气 / 泰国12月穿搭 / 清迈12月天气 / 普吉12月 / 曼谷12月穿什么。正文另涉及 chiangmai、phuket。 -->

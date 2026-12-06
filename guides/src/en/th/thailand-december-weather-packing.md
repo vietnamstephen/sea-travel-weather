@@ -6,7 +6,6 @@ date: 2026-11-20
 city: bangkok
 lang: en
 cover: "cover-th-december-weather-packing-r2.jpg"
-draft: true
 ---
 
 <!-- Editor note (not rendered): keywords Thailand December weather / what to wear in Thailand in December / Chiang Mai December weather / Phuket December. Body also covers chiangmai, phuket. -->

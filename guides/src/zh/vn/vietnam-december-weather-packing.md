@@ -6,7 +6,6 @@ date: 2026-11-20
 city: hanoi
 lang: zh
 cover: guides/assets/cover-vn-december-weather-packing.jpg
-draft: true
 ---
 
 <!-- 编辑备注（不渲染）：目标词 越南12月天气 / 越南12月穿搭 / 河内12月气温 / 胡志明12月天气；次要词 下龙湾12月、富国岛12月、岘港12月雨水。正文另涉及 hcm、danang、phuquoc。 -->

@@ -6,7 +6,6 @@ date: 2026-11-20
 city: hanoi
 lang: en
 cover: guides/assets/cover-vn-december-weather-packing.jpg
-draft: true
 ---
 
 <!-- Editor note (not rendered): keywords Vietnam December weather / what to wear in Vietnam in December / Hanoi December temperature. Body also covers hcm, danang, phuquoc. -->

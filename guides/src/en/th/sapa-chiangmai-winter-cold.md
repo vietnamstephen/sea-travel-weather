@@ -6,7 +6,6 @@ date: 2026-11-20
 city: chiangmai
 lang: en
 cover: "cover-vn-th-sapa-chiangmai-winter.jpg"  # placeholder; licensed image from the visual team, with source, pending
-draft: true
 ---
 
 <!-- Editor note (not rendered): keywords how cold is Sapa in winter / Sapa December / Chiang Mai winter / what to wear in Chiang Mai in December / Chiang Mai January weather. The site covers Chiang Mai and Hanoi, not Sapa — do not imply Yetu shows Sapa weather. -->

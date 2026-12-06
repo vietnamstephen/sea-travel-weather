@@ -6,7 +6,6 @@ date: 2026-11-20
 city: chiangmai
 lang: zh
 cover: "cover-vn-th-sapa-chiangmai-winter.jpg"  # 占位，待视觉组提供授权图并注明来源
-draft: true
 ---
 
 <!-- 编辑备注（不渲染）：目标词 沙坝冬天多冷 / 沙坝12月 / 清迈冬天 / 清迈12月穿什么 / 清迈1月天气。站内收录清迈（chiangmai）和河内（hanoi），不收录沙坝——正文不得暗示站内可查沙坝天气。 -->

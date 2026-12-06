@@ -6,7 +6,6 @@ date: 2026-11-20
 city: danang
 lang: en
 cover: "cover-vn-central-late-year-rain.jpg"  # placeholder; licensed image from the visual team, with source, pending
-draft: true
 ---
 
 <!-- Editor note (not rendered): keywords Da Nang December weather / Hoi An December / Hoi An rainy season. The site covers Da Nang only, not Hoi An or Hue — do not imply Yetu shows weather for them. -->

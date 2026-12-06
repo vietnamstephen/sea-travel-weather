@@ -6,7 +6,6 @@ date: 2026-11-20
 city: danang
 lang: zh
 cover: "cover-vn-central-late-year-rain.jpg"  # 占位，待视觉组提供授权图并注明来源
-draft: true
 ---
 
 <!-- 编辑备注（不渲染）：目标词 岘港12月天气 / 会安12月 / 会安雨季 / 岘港雨季还能去吗；次要词 顺化雨季、会安古镇积水。站内只收录岘港（danang），不收录会安、顺化，正文不得暗示站内可查会安/顺化天气。 -->
