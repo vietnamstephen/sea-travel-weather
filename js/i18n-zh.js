@@ -555,7 +555,24 @@
     "hosp.relocateAria": ["重新定位"],
     "hosp.emergencyAria": ["拨打急救电话 {num}"],
     "hosp.mapAria": ["在地图中查看 {name}"],
-    "hosp.moreAria": ["再显示 {n} 家医院"]
+    "hosp.moreAria": ["再显示 {n} 家医院"],
+    "login.title": ["登录"],
+    "login.google": ["使用 Google 登录"],
+    "login.email": ["使用邮箱登录"],
+    "login.googleInApp": ["在浏览器中使用 Google 登录"],
+    "login.send": ["发送验证码"],
+    "login.codeTitle": ["输入验证码"],
+    "login.code": ["6 位验证码"],
+    "login.verify": ["验证并登录"],
+    "login.change": ["更换邮箱"],
+    "login.resend": ["重新发送"],
+    "login.resendWait": ["{n} 秒后可重新发送"],
+    "login.invalid": ["请输入有效的邮箱地址"],
+    "login.rate": ["请求过于频繁，请稍后再试"],
+    "login.wrong": ["验证码不正确，请检查后重试"],
+    "login.expired": ["验证码已过期，请重新发送"],
+    "login.network": ["暂时无法连接，请检查网络后重试"],
+    "login.sent": ["验证码已发送"]
   };
   var ORDER = { zh: 0, en: 1, vi: 2, th: 3, id: 4 };
   function t(key, lang) {
