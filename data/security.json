@@ -1,0 +1,4180 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "generatedAt": "2026-12-14T16:36:34.363Z",
+    "builder": "scripts/update_security.mjs (manual run; not scheduled)",
+    "scaleMap": {
+      "fcdo": {
+        "statusToScore": {
+          "": 1,
+          "avoid_all_but_essential_travel_to_parts": 2,
+          "avoid_all_travel_to_parts": 3,
+          "avoid_all_but_essential_travel": 4,
+          "avoid_all_travel": 5
+        },
+        "note": "FCDO publishes no numeric level; alert_status is mapped 1-5 as above."
+      },
+      "usState": {
+        "levelToScore": {
+          "1": 1,
+          "2": 2,
+          "3": 3,
+          "4": 4
+        },
+        "note": "Parsed from RSS item title."
+      },
+      "canada": {
+        "advisoryStateToScore": {
+          "0": 1,
+          "1": 2,
+          "2": 4,
+          "3": 5,
+          "4": 5
+        },
+        "note": "Current level from index-updated.json; country detail JSON supplies text."
+      },
+      "aggregation": "median of available publishers; when one is missing use ceil(mean of the two) and mark partial=true"
+    },
+    "indicatorRules": {
+      "keyword": {
+        "terrorism": {
+          "patterns": [
+            "terroris",
+            "extremis",
+            "militan",
+            "insurgen",
+            "bombing",
+            "kidnap",
+            "attack"
+          ],
+          "high": [
+            "high threat",
+            "frequent",
+            "armed",
+            "widespread",
+            "large.scale",
+            "clashes"
+          ],
+          "medium": [
+            "risk of",
+            "threat of",
+            "some areas",
+            "possible",
+            "occasionally"
+          ]
+        },
+        "unrest": {
+          "patterns": [
+            "unrest",
+            "demonstrat",
+            "protest",
+            "riot",
+            "civil disorder",
+            "strike",
+            "clashes",
+            "political situation"
+          ],
+          "high": [
+            "frequent",
+            "widespread",
+            "violent",
+            "large",
+            "armed",
+            "fighting",
+            "arrest",
+            "deadly"
+          ],
+          "medium": [
+            "occur",
+            "can occur",
+            "some areas",
+            "periodic",
+            "tension",
+            "disruption"
+          ]
+        },
+        "theft": {
+          "patterns": [
+            "theft",
+            "crime",
+            "robber",
+            "pickpocket",
+            "bag.snatch",
+            "snatch",
+            "burglar",
+            "steal"
+          ],
+          "high": [
+            "common",
+            "frequent",
+            "widespread",
+            "armed robbery",
+            "violent",
+            "tourist areas",
+            "valuables"
+          ],
+          "medium": [
+            "petty",
+            "can occur",
+            "risk",
+            "some areas",
+            "unattended"
+          ]
+        }
+      },
+      "fcdoHeadings": {
+        "terrorism": [
+          "terroris"
+        ],
+        "unrest": [
+          "civil unrest",
+          "political situation",
+          "demonstrat",
+          "protest",
+          "riot"
+        ],
+        "theft": [
+          "crime",
+          "theft",
+          "belongings",
+          "pickpocket"
+        ]
+      },
+      "mitigation": [
+        "rare",
+        "relatively low",
+        "low risk",
+        "unlikely",
+        "not common",
+        "minimal",
+        "generally safe",
+        "very safe"
+      ],
+      "scoring": "no keyword hit=1; hit=>=2; 3+ hits=+1; high modifier=+2 else medium=+1; rare/low wording=-2; clamped to 1-5",
+      "note": "Deterministic keyword rules over the three official texts only; no model scoring."
+    },
+    "sources": [
+      {
+        "id": "fcdo",
+        "name": "UK FCDO Content API",
+        "url": "https://www.gov.uk/api/content/foreign-travel-advice/<slug>",
+        "license": "Open Government Licence v3.0",
+        "attribution": "Contains public sector information licensed under the Open Government Licence v3.0"
+      },
+      {
+        "id": "usState",
+        "name": "US Department of State travel advisories RSS",
+        "url": "https://travel.state.gov/_res/rss/TAsTWs.xml",
+        "license": "Public domain",
+        "attribution": "US Department of State"
+      },
+      {
+        "id": "canada",
+        "name": "Canada travel advice open data",
+        "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+        "license": "Open Government Licence - Canada 2.0",
+        "attribution": "Government of Canada"
+      },
+      {
+        "id": "gdelt",
+        "name": "GDELT 2.0 event export",
+        "url": "https://data.gdeltproject.org/gdeltv2/YYYYMMDDHHMMSS.export.CSV.zip",
+        "license": "GDELT open data",
+        "attribution": "GDELT Project"
+      }
+    ],
+    "coverage": [
+      {
+        "iso": "VN",
+        "name": "Vietnam",
+        "onSite": true,
+        "siteId": "vn",
+        "cityCount": 12,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "TH",
+        "name": "Thailand",
+        "onSite": true,
+        "siteId": "th",
+        "cityCount": 10,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "MY",
+        "name": "Malaysia",
+        "onSite": true,
+        "siteId": "my",
+        "cityCount": 4,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "SG",
+        "name": "Singapore",
+        "onSite": true,
+        "siteId": "sg",
+        "cityCount": 3,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "ID",
+        "name": "Indonesia",
+        "onSite": true,
+        "siteId": "id",
+        "cityCount": 4,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "PH",
+        "name": "Philippines",
+        "onSite": true,
+        "siteId": "ph",
+        "cityCount": 4,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "KH",
+        "name": "Cambodia",
+        "onSite": false,
+        "siteId": null,
+        "cityCount": 0,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "LA",
+        "name": "Laos",
+        "onSite": false,
+        "siteId": null,
+        "cityCount": 0,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      },
+      {
+        "iso": "CN",
+        "name": "China",
+        "onSite": false,
+        "siteId": null,
+        "cityCount": 0,
+        "sourcesOk": {
+          "fcdo": "ok",
+          "usState": "ok",
+          "canada": "ok"
+        }
+      }
+    ],
+    "nationalStatus": {
+      "fcdo": {
+        "VN": "ok",
+        "TH": "ok",
+        "MY": "ok",
+        "SG": "ok",
+        "ID": "ok",
+        "PH": "ok",
+        "KH": "ok",
+        "LA": "ok",
+        "CN": "ok"
+      },
+      "usState": {
+        "index": "ok",
+        "VN": "ok",
+        "TH": "ok",
+        "MY": "ok",
+        "SG": "ok",
+        "ID": "ok",
+        "PH": "ok",
+        "KH": "ok",
+        "LA": "ok",
+        "CN": "ok"
+      },
+      "canada": {
+        "index": "ok",
+        "VN": "ok",
+        "TH": "ok",
+        "MY": "ok",
+        "SG": "ok",
+        "ID": "ok",
+        "PH": "ok",
+        "KH": "ok",
+        "LA": "ok",
+        "CN": "ok"
+      }
+    },
+    "gdelt": {
+      "method": "systematic sampling: 0,6,12,18 UTC each day over the trailing 90 days",
+      "slotHours": [
+        0,
+        6,
+        12,
+        18
+      ],
+      "windowDays": 90,
+      "radiusKm": 50,
+      "filesPlanned": 359,
+      "filesOk": 359,
+      "files404": 0,
+      "filesFailed": 0,
+      "rowsScanned": 453545,
+      "eventsMatched": 76,
+      "utcStart": "20260916T18:00:00Z",
+      "utcEnd": "20261214T00:00:00Z",
+      "eventDateBasis": "GDELT file slot timestamp (UTC); raw SQLDATE retained per matched event",
+      "note": "Most recent 1-2 slots may 404 while GDELT publishes; those are counted, not retried."
+    },
+    "cityScoring": {
+      "unrest": {
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "base": "national unrest indicator",
+        "events": "CAMEO 14* (incl. 145 riot)"
+      },
+      "terrorism": {
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "base": "national terrorism indicator",
+        "events": "CAMEO 180/181/183"
+      },
+      "theft": {
+        "score": "national theft indicator",
+        "estimate": "country",
+        "display": "country-level estimate"
+      },
+      "radiusKm": 50,
+      "note": "City scores are adjustments to the national indicator, capped at 5."
+    },
+    "note": "Static snapshot for display only, not a live advisory. Always link to the official source."
+  },
+  "countries": {
+    "VN": {
+      "iso": "VN",
+      "name": "Vietnam",
+      "onSite": true,
+      "siteId": "vn",
+      "cityCount": 12,
+      "overall": {
+        "score": 1,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "no countrywide warning",
+            "score": 1,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-12-11T10:07:54+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 1",
+            "score": 1,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Vietnam - Level 1: Exercise Normal Precautions"
+          },
+          {
+            "id": "canada",
+            "raw": "0",
+            "score": 1,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 2,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Vietnam"
+              ],
+              "sourceUpdatedAt": "2026-12-11T10:07:54+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Vietnam . Vietnam is generally a safe destination for travelers. Petty crime is common, especially in popular tourist locations. Stay aware of your surroundings. Landmines and unexploded ordnance exist in Vietnam. Areas of greates",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime Petty crime against tourists is",
+              "score": 2,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: Vietnam has a single-party political system, which does not welcome people disagreeing with the government. Some protests in recent years have turned violent or been violently suppressed by the authorities. Avoid all protests. | Civil unre",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation",
+                "Civil unrest"
+              ],
+              "sourceUpdatedAt": "2026-12-11T10:07:54+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Vietnam . Vietnam is generally a safe destination for travelers. Petty crime is common, especially in popular tourist locations. Stay aware of your surroundings. Landmines and unexploded ordnance exist in Vietnam. Areas of greates",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime Petty crime against tourists is",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Protecting yourself and your belongings Violent crime against foreigners is rare, however petty crimes such as theft and pickpocketing occur regularly. Bag-snatchers operate in crowded areas and in places visited by tourists. Typically, there is a rise ",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting yourself and your belongings"
+              ],
+              "sourceUpdatedAt": "2026-12-11T10:07:54+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Vietnam . Vietnam is generally a safe destination for travelers. Petty crime is common, especially in popular tourist locations. Stay aware of your surroundings. Landmines and unexploded ordnance exist in Vietnam. Areas of greates",
+              "score": 4,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime Petty crime against tourists is",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "TH": {
+      "iso": "TH",
+      "name": "Thailand",
+      "onSite": true,
+      "siteId": "th",
+      "cityCount": 10,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "avoid_all_but_essential_travel_to_parts",
+            "score": 2,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-10-12T10:20:34+01:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 1",
+            "score": 1,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Thailand - Level 1: Exercise Normal Precautions"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Thailand"
+              ],
+              "sourceUpdatedAt": "2026-10-12T10:20:34+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Thailand . Some areas have increased risk. Read the entire Travel Advisory. Thailand is generally a safe destination for travelers. Review our Travel Guidance for Thailand to learn how to prepare for a safe trip. Exercise Increase",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 4,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: The political situation can be unpredictable and has led to periods of civil and political unrest. Avoid protests, political gatherings, demonstrations and marches.",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation"
+              ],
+              "sourceUpdatedAt": "2026-10-12T10:20:34+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Thailand . Some areas have increased risk. Read the entire Travel Advisory. Thailand is generally a safe destination for travelers. Review our Travel Guidance for Thailand to learn how to prepare for a safe trip. Exercise Increase",
+              "score": 4,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Protecting yourself and your belongings To reduce your personal risk: carry your valuables and cash securely to guard against pickpocketing beware of bag-snatchers, especially on motorbikes take care when travelling in open transport like tuk-tuks avoid",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting yourself and your belongings",
+                "Violent crime"
+              ],
+              "sourceUpdatedAt": "2026-10-12T10:20:34+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Thailand . Some areas have increased risk. Read the entire Travel Advisory. Thailand is generally a safe destination for travelers. Review our Travel Guidance for Thailand to learn how to prepare for a safe trip. Exercise Increase",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "MY": {
+      "iso": "MY",
+      "name": "Malaysia",
+      "onSite": true,
+      "siteId": "my",
+      "cityCount": 4,
+      "overall": {
+        "score": 1,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "avoid_all_but_essential_travel_to_parts",
+            "score": 2,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-11-18T15:21:43+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 1",
+            "score": 1,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Malaysia - Level 1: Exercise Normal Precautions"
+          },
+          {
+            "id": "canada",
+            "raw": "0",
+            "score": 1,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
+            "detailRawLevel": "0"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Malaysia",
+                "Terrorist kidnap"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:43+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Malaysia . Some areas have increased risk . Read the entire Travel Advisory. Malaysia is generally a safe destination for travelers. Exercise increased caution on islands and maritime areas off the coast of Eastern Sabah from Kuda",
+              "score": 3,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Coastal areas of southeastern Sabah (",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 2,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: In response to the current situation in Israel and Palestine, there have been peaceful demonstrations in some Malaysian cities, including outside some western embassies. It’s illegal under Malaysian law for foreign nationals to take part i",
+              "score": 2,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:43+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Malaysia . Some areas have increased risk . Read the entire Travel Advisory. Malaysia is generally a safe destination for travelers. Exercise increased caution on islands and maritime areas off the coast of Eastern Sabah from Kuda",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Coastal areas of southeastern Sabah (",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Protecting yourself and your belongings Bag-snatching is common, particularly in major cities. Thieves on motorbikes can target tourists. They can cut straps or pull off bags carried on the shoulder closest to the road. They have sometimes pulled people",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting yourself and your belongings"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:43+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Malaysia . Some areas have increased risk . Read the entire Travel Advisory. Malaysia is generally a safe destination for travelers. Exercise increased caution on islands and maritime areas off the coast of Eastern Sabah from Kuda",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Coastal areas of southeastern Sabah (",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "SG": {
+      "iso": "SG",
+      "name": "Singapore",
+      "onSite": true,
+      "siteId": "sg",
+      "cityCount": 3,
+      "overall": {
+        "score": 1,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "no countrywide warning",
+            "score": 1,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-03-19T14:08:04+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 1",
+            "score": 1,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Singapore - Level 1: Exercise Normal Precautions"
+          },
+          {
+            "id": "canada",
+            "raw": "0",
+            "score": 1,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
+            "detailRawLevel": "0"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 2,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Singapore"
+              ],
+              "sourceUpdatedAt": "2026-03-19T14:08:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Singapore . Singapore is generally a safe destination for travelers. Review our travel guidance for Singapore to learn how to prepare for a safe trip.",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime The crime rate is relatively lo",
+              "score": 2,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 1,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Protests and public demonstrations: Avoid street gatherings and public demonstrations as they will be illegal if they do not have police permission. Foreigners who are not permanent residents are prohibited from attending outdoor demonstrations regardless of p",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Protests and public demonstrations"
+              ],
+              "sourceUpdatedAt": "2026-03-19T14:08:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Singapore . Singapore is generally a safe destination for travelers. Review our travel guidance for Singapore to learn how to prepare for a safe trip.",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime The crime rate is relatively lo",
+              "score": 1,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Protecting your belongings Violent crime and theft are rare in Singapore. Take care of your passport. Leave valuables in a hotel safe if possible. Do not leave bags unattended. Scams Online scams and phone scams are common and may involve individuals pr",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting your belongings"
+              ],
+              "sourceUpdatedAt": "2026-03-19T14:08:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise normal precaution in Singapore . Singapore is generally a safe destination for travelers. Review our travel guidance for Singapore to learn how to prepare for a safe trip.",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime The crime rate is relatively lo",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "ID": {
+      "iso": "ID",
+      "name": "Indonesia",
+      "onSite": true,
+      "siteId": "id",
+      "cityCount": 4,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "no countrywide warning",
+            "score": 1,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-12-07T04:18:04+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 2",
+            "score": 2,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Indonesia - Level 2: Exercise Increased Caution"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Indonesia"
+              ],
+              "sourceUpdatedAt": "2026-12-07T04:18:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Indonesia due to risk of natural disasters , unrest , and terrorism . Some areas have increased risk. Read the entire Travel Advisory. Unrest Demonstrations occur frequently in Indonesia, and they are a normal part of the politica",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: The political situation in Indonesia is stable. However, elections, internal and external developments, including in the Middle East, can trigger protests or unrest. Avoid all protests, demonstrations and student and political rallies as t",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation"
+              ],
+              "sourceUpdatedAt": "2026-12-07T04:18:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Indonesia due to risk of natural disasters , unrest , and terrorism . Some areas have increased risk. Read the entire Travel Advisory. Unrest Demonstrations occur frequently in Indonesia, and they are a normal part of the politica",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 2,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Sexual assault Reported cases of rape and sexual assault are high in Bali and Lombok. Be alert when out at night, and avoid areas that are poorly lit. If you call a taxi, use only registered companies, such as Bluebird, Silverbird or Express, and check ",
+              "score": 2,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting your belongings"
+              ],
+              "sourceUpdatedAt": "2026-12-07T04:18:04+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Indonesia due to risk of natural disasters , unrest , and terrorism . Some areas have increased risk. Read the entire Travel Advisory. Unrest Demonstrations occur frequently in Indonesia, and they are a normal part of the politica",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "PH": {
+      "iso": "PH",
+      "name": "Philippines",
+      "onSite": true,
+      "siteId": "ph",
+      "cityCount": 4,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "avoid_all_travel_to_parts",
+            "score": 3,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-07-15T09:55:25+01:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 2",
+            "score": 2,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Philippines - Level 2: Exercise Increased Caution"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in the Philippines",
+                "Terrorist kidnapping"
+              ],
+              "sourceUpdatedAt": "2026-07-15T09:55:25+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in the Philippines due to crime , terrorism , unrest , and kidnapping . Some areas have increased risk. Read the entire Travel Advisory. Exercise increased caution due to terrorism and unrest associated with ongoing insurgent activit",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Demonstrations and rallies: The Philippines Bureau of Immigration has warned foreign nationals against participating in public protests and political rallies. If you participate, you may be detained and deported. Avoid demonstrations and large gatherings of pe",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Demonstrations and rallies"
+              ],
+              "sourceUpdatedAt": "2026-07-15T09:55:25+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in the Philippines due to crime , terrorism , unrest , and kidnapping . Some areas have increased risk. Read the entire Travel Advisory. Exercise increased caution due to terrorism and unrest associated with ongoing insurgent activit",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 5,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: There are high levels of street crime and robbery, sometimes involving weapons and firearms. Be alert when travelling on public transport and avoid displaying cash or jewellery. Armed hold-ups on ‘jeepneys’ and buses can happen, particularly in Manila a",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime"
+              ],
+              "sourceUpdatedAt": "2026-07-15T09:55:25+01:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in the Philippines due to crime , terrorism , unrest , and kidnapping . Some areas have increased risk. Read the entire Travel Advisory. Exercise increased caution due to terrorism and unrest associated with ongoing insurgent activit",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "KH": {
+      "iso": "KH",
+      "name": "Cambodia",
+      "onSite": false,
+      "siteId": null,
+      "cityCount": 0,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "avoid_all_but_essential_travel_to_parts",
+            "score": 2,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-11-18T15:21:31+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 2",
+            "score": 2,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Cambodia - Level 2: Exercise Increased Caution"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 4,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Cambodia"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:31+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordinance . Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordnance . Some areas have increased risk. Read the entire Travel Advisory. Review our Trave",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 4,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 4,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: Land borders Be alert to the local security situation in border regions and at land crossings between countries. Get local advice before you set off. At the more remote crossing points, conditions can be basic. Local officials and tour ope",
+              "score": 2,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation",
+                "Protests and demonstrations"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:31+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordinance . Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordnance . Some areas have increased risk. Read the entire Travel Advisory. Review our Trave",
+              "score": 4,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 4,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Organised crime A bomb was left near a casino in Phnom Penh in December 2022 and there was a shooting in the same month. Both were likely linked to organised crime, and tourists were not targeted. Protecting yourself and your belongings Most incidents o",
+              "score": 3,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Organised crime",
+                "Protecting yourself and your belongings"
+              ],
+              "sourceUpdatedAt": "2026-11-18T15:21:31+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordinance . Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordnance . Some areas have increased risk. Read the entire Travel Advisory. Review our Trave",
+              "score": 4,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
+              "score": 5,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "LA": {
+      "iso": "LA",
+      "name": "Laos",
+      "onSite": false,
+      "siteId": null,
+      "cityCount": 0,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "avoid_all_but_essential_travel_to_parts",
+            "score": 2,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-11-19T14:37:32+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 2",
+            "score": 2,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "Laos - Level 2: Exercise Increased Caution"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 2,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in Laos"
+              ],
+              "sourceUpdatedAt": "2026-11-19T14:37:32+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Laos due to crime , unrest , and unexploded ordnances . Some areas have increased risk. Review the entire Travel Advisory. Review our Travel Guidance for Laos to learn how to prepare for a safe trip. Reconsider Travel to Xaisombou",
+              "score": 1,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Civil unrest Tensions between Laotian",
+              "score": 2,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: Specific events or political disputes may trigger violent protests. You should avoid any demonstrations or large gatherings of people. Keep yourself informed of local developments.",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation"
+              ],
+              "sourceUpdatedAt": "2026-11-19T14:37:32+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Laos due to crime , unrest , and unexploded ordnances . Some areas have increased risk. Review the entire Travel Advisory. Review our Travel Guidance for Laos to learn how to prepare for a safe trip. Reconsider Travel to Xaisombou",
+              "score": 3,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Civil unrest Tensions between Laotian",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Protecting yourself and your belongings Petty crime can occur in tourist areas and around ATMs. Try to have someone with you and do not carry your bank cards and cash in the same bag. Keep a copy of your passport somewhere safe. Travellers regularly rep",
+              "score": 4,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime",
+                "Protecting yourself and your belongings",
+                "Reporting a crime"
+              ],
+              "sourceUpdatedAt": "2026-11-19T14:37:32+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in Laos due to crime , unrest , and unexploded ordnances . Some areas have increased risk. Review the entire Travel Advisory. Review our Travel Guidance for Laos to learn how to prepare for a safe trip. Reconsider Travel to Xaisombou",
+              "score": 3,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Civil unrest Tensions between Laotian",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    },
+    "CN": {
+      "iso": "CN",
+      "name": "China",
+      "onSite": false,
+      "siteId": null,
+      "cityCount": 0,
+      "overall": {
+        "score": 2,
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "sources": [
+          {
+            "id": "fcdo",
+            "raw": "no countrywide warning",
+            "score": 1,
+            "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "sourceUpdatedAt": "2026-12-02T12:39:29+00:00"
+          },
+          {
+            "id": "usState",
+            "raw": "Level 2",
+            "score": 2,
+            "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "rssTitle": "China - Level 2: Exercise Increased Caution"
+          },
+          {
+            "id": "canada",
+            "raw": "1",
+            "score": 2,
+            "url": "https://data.international.gc.ca/travel-voyage/index-updated.json",
+            "fetchedAt": "2026-12-14T16:36:11.505Z",
+            "detailUrl": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
+            "detailRawLevel": "1"
+          }
+        ]
+      },
+      "indicators": {
+        "terrorism": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Terrorism: There is a high threat of terrorist attack globally affecting UK interests and British nationals, including from groups and individuals who view the UK and British nationals as targets. Stay aware of your surroundings at all times. UK Counter Terror",
+              "score": 5,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Terrorism",
+                "Terrorism in China"
+              ],
+              "sourceUpdatedAt": "2026-12-02T12:39:29+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in mainland China due to the arbitrary enforcement of local laws, the use of exit bans without a fair and transparent process under the law, and the risk of wrongful detention . Some areas have specific risks. Read the entire Travel ",
+              "score": 3,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Xinjiang Uyghur Autonomous Region Spo",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "unrest": {
+          "score": 4,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Political situation: China is ruled by a single political party. Though China is open to foreign visitors, be aware of political and cultural sensitivities. Avoid any demonstrations or large gatherings. The Chinese authorities enforce public order strictly, an",
+              "score": 4,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Political situation"
+              ],
+              "sourceUpdatedAt": "2026-12-02T12:39:29+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in mainland China due to the arbitrary enforcement of local laws, the use of exit bans without a fair and transparent process under the law, and the risk of wrongful detention . Some areas have specific risks. Read the entire Travel ",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Xinjiang Uyghur Autonomous Region Spo",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        },
+        "theft": {
+          "score": 3,
+          "partial": false,
+          "used": 3,
+          "total": 3,
+          "sources": [
+            {
+              "id": "fcdo",
+              "raw": "Crime: Serious crime against foreign nationals is relatively rare, but incidents can happen. Take care of your belongings at major tourist sites and other busy places, particularly where foreign nationals gather. Indiscriminate attacks using vehicles as a weap",
+              "score": 1,
+              "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
+              "fetchedAt": "2026-12-14T16:36:11.505Z",
+              "section": [
+                "Crime"
+              ],
+              "sourceUpdatedAt": "2026-12-02T12:39:29+00:00"
+            },
+            {
+              "id": "usState",
+              "raw": "Exercise increased caution in mainland China due to the arbitrary enforcement of local laws, the use of exit bans without a fair and transparent process under the law, and the risk of wrongful detention . Some areas have specific risks. Read the entire Travel ",
+              "score": 5,
+              "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            },
+            {
+              "id": "canada",
+              "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Xinjiang Uyghur Autonomous Region Spo",
+              "score": 3,
+              "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
+              "fetchedAt": "2026-12-14T16:36:11.505Z"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cities": {
+    "VN:hcm": {
+      "key": "VN:hcm",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "hcm",
+      "name": "Ho Chi Minh City",
+      "lat": 10.8231,
+      "lon": 106.6297,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 3,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 1
+    },
+    "VN:hanoi": {
+      "key": "VN:hanoi",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "hanoi",
+      "name": "Hanoi",
+      "lat": 21.0278,
+      "lon": 105.8342,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:danang": {
+      "key": "VN:danang",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "danang",
+      "name": "Da Nang",
+      "lat": 16.0544,
+      "lon": 108.2022,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 15,
+          "riot": 0,
+          "total": 15
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 3,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 16
+    },
+    "VN:phuquoc": {
+      "key": "VN:phuquoc",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "phuquoc",
+      "name": "Phu Quoc",
+      "lat": 10.227,
+      "lon": 103.957,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:nhatrang": {
+      "key": "VN:nhatrang",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "nhatrang",
+      "name": "Nha Trang",
+      "lat": 12.2388,
+      "lon": 109.1967,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 4,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 4,
+          "total": 4
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 4
+    },
+    "VN:quynhon": {
+      "key": "VN:quynhon",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "quynhon",
+      "name": "Quy Nhon",
+      "lat": 13.7563,
+      "lon": 109.2295,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:dalat": {
+      "key": "VN:dalat",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "dalat",
+      "name": "Da Lat",
+      "lat": 11.9404,
+      "lon": 108.4583,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:bacninh": {
+      "key": "VN:bacninh",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "bacninh",
+      "name": "Bac Ninh",
+      "lat": 21.1861,
+      "lon": 106.0763,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:bacgiang": {
+      "key": "VN:bacgiang",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "bacgiang",
+      "name": "Bac Giang",
+      "lat": 21.2739,
+      "lon": 106.1954,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:haiphong": {
+      "key": "VN:haiphong",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "haiphong",
+      "name": "Hai Phong",
+      "lat": 20.8449,
+      "lon": 106.6881,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:binhduong": {
+      "key": "VN:binhduong",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "binhduong",
+      "name": "Binh Duong (Thu Dau Mot)",
+      "lat": 10.9804,
+      "lon": 106.6519,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "VN:dongnai": {
+      "key": "VN:dongnai",
+      "country": "VN",
+      "siteId": "vn",
+      "id": "dongnai",
+      "name": "Dong Nai (Bien Hoa)",
+      "lat": 10.9447,
+      "lon": 106.8233,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 3,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:bangkok": {
+      "key": "TH:bangkok",
+      "country": "TH",
+      "siteId": "th",
+      "id": "bangkok",
+      "name": "Bangkok",
+      "lat": 13.7563,
+      "lon": 100.5018,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 2,
+          "riot": 0,
+          "total": 2
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 3,
+          "total": 3
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 5
+    },
+    "TH:chiangmai": {
+      "key": "TH:chiangmai",
+      "country": "TH",
+      "siteId": "th",
+      "id": "chiangmai",
+      "name": "Chiang Mai",
+      "lat": 18.7883,
+      "lon": 98.9853,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:phuket": {
+      "key": "TH:phuket",
+      "country": "TH",
+      "siteId": "th",
+      "id": "phuket",
+      "name": "Phuket",
+      "lat": 7.8804,
+      "lon": 98.3923,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:pattaya": {
+      "key": "TH:pattaya",
+      "country": "TH",
+      "siteId": "th",
+      "id": "pattaya",
+      "name": "Pattaya",
+      "lat": 12.9236,
+      "lon": 100.8825,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 1
+    },
+    "TH:chonburi": {
+      "key": "TH:chonburi",
+      "country": "TH",
+      "siteId": "th",
+      "id": "chonburi",
+      "name": "Chonburi",
+      "lat": 13.3611,
+      "lon": 100.9847,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 1
+    },
+    "TH:rayong": {
+      "key": "TH:rayong",
+      "country": "TH",
+      "siteId": "th",
+      "id": "rayong",
+      "name": "Rayong",
+      "lat": 12.6833,
+      "lon": 101.2833,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:chachoengsao": {
+      "key": "TH:chachoengsao",
+      "country": "TH",
+      "siteId": "th",
+      "id": "chachoengsao",
+      "name": "Chachoengsao",
+      "lat": 13.69,
+      "lon": 101.0833,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:ayutthaya": {
+      "key": "TH:ayutthaya",
+      "country": "TH",
+      "siteId": "th",
+      "id": "ayutthaya",
+      "name": "Ayutthaya",
+      "lat": 14.3532,
+      "lon": 100.5765,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:samutprakan": {
+      "key": "TH:samutprakan",
+      "country": "TH",
+      "siteId": "th",
+      "id": "samutprakan",
+      "name": "Samut Prakan",
+      "lat": 13.599,
+      "lon": 100.5968,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "TH:samutsakhon": {
+      "key": "TH:samutsakhon",
+      "country": "TH",
+      "siteId": "th",
+      "id": "samutsakhon",
+      "name": "Samut Sakhon",
+      "lat": 13.5479,
+      "lon": 100.2748,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 4,
+        "nationalScore": 4,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "SG:singapore": {
+      "key": "SG:singapore",
+      "country": "SG",
+      "siteId": "sg",
+      "id": "singapore",
+      "name": "Singapore (island-wide)",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 1,
+        "nationalScore": 1,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "SG:jurong": {
+      "key": "SG:jurong",
+      "country": "SG",
+      "siteId": "sg",
+      "id": "jurong",
+      "name": "Jurong / West",
+      "lat": 1.3329,
+      "lon": 103.7436,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 1,
+        "nationalScore": 1,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 3,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 1
+    },
+    "SG:changi": {
+      "key": "SG:changi",
+      "country": "SG",
+      "siteId": "sg",
+      "id": "changi",
+      "name": "Changi / East",
+      "lat": 1.3644,
+      "lon": 103.9915,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 1,
+        "nationalScore": 1,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 3,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "MY:kl": {
+      "key": "MY:kl",
+      "country": "MY",
+      "siteId": "my",
+      "id": "kl",
+      "name": "Kuala Lumpur",
+      "lat": 3.139,
+      "lon": 101.6869,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "MY:penang": {
+      "key": "MY:penang",
+      "country": "MY",
+      "siteId": "my",
+      "id": "penang",
+      "name": "Penang / George Town",
+      "lat": 5.4141,
+      "lon": 100.3288,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "MY:kotakinabalu": {
+      "key": "MY:kotakinabalu",
+      "country": "MY",
+      "siteId": "my",
+      "id": "kotakinabalu",
+      "name": "Kota Kinabalu / Sabah",
+      "lat": 5.9804,
+      "lon": 116.0735,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 2,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "MY:johor": {
+      "key": "MY:johor",
+      "country": "MY",
+      "siteId": "my",
+      "id": "johor",
+      "name": "Johor Bahru",
+      "lat": 1.4927,
+      "lon": 103.7414,
+      "nationalBase": 1,
+      "unrest": {
+        "score": 3,
+        "nationalScore": 2,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 3,
+          "riot": 0,
+          "total": 3
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 3
+    },
+    "ID:jakarta": {
+      "key": "ID:jakarta",
+      "country": "ID",
+      "siteId": "id",
+      "id": "jakarta",
+      "name": "Jakarta",
+      "lat": -6.2088,
+      "lon": 106.8456,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 12,
+          "riot": 0,
+          "total": 12
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 2,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 13
+    },
+    "ID:bali": {
+      "key": "ID:bali",
+      "country": "ID",
+      "siteId": "id",
+      "id": "bali",
+      "name": "Bali / Denpasar",
+      "lat": -8.6705,
+      "lon": 115.2126,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 2,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "ID:surabaya": {
+      "key": "ID:surabaya",
+      "country": "ID",
+      "siteId": "id",
+      "id": "surabaya",
+      "name": "Surabaya",
+      "lat": -7.2575,
+      "lon": 112.7521,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 2,
+          "riot": 0,
+          "total": 2
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 2,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 2
+    },
+    "ID:yogyakarta": {
+      "key": "ID:yogyakarta",
+      "country": "ID",
+      "siteId": "id",
+      "id": "yogyakarta",
+      "name": "Yogyakarta",
+      "lat": -7.7956,
+      "lon": 110.3695,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 3,
+          "riot": 0,
+          "total": 3
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 2,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 3
+    },
+    "PH:manila": {
+      "key": "PH:manila",
+      "country": "PH",
+      "siteId": "ph",
+      "id": "manila",
+      "name": "Manila",
+      "lat": 14.5995,
+      "lon": 120.9842,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 19,
+          "riot": 1,
+          "total": 20
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 4,
+          "total": 4
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 24
+    },
+    "PH:cebu": {
+      "key": "PH:cebu",
+      "country": "PH",
+      "siteId": "ph",
+      "id": "cebu",
+      "name": "Cebu",
+      "lat": 10.3157,
+      "lon": 123.8854,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    },
+    "PH:davao": {
+      "key": "PH:davao",
+      "country": "PH",
+      "siteId": "ph",
+      "id": "davao",
+      "name": "Davao",
+      "lat": 7.1907,
+      "lon": 125.4553,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 1,
+          "riot": 0,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 1,
+          "total": 1
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 2
+    },
+    "PH:boracay": {
+      "key": "PH:boracay",
+      "country": "PH",
+      "siteId": "ph",
+      "id": "boracay",
+      "name": "Boracay",
+      "lat": 11.9674,
+      "lon": 121.9248,
+      "nationalBase": 2,
+      "unrest": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            0
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            12,
+            3
+          ]
+        ],
+        "events": {
+          "protest": 0,
+          "riot": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "terrorism": {
+        "score": 5,
+        "nationalScore": 5,
+        "bands": [
+          [
+            1,
+            1
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "events": {
+          "violence": 0,
+          "total": 0
+        },
+        "source": "gdelt"
+      },
+      "theft": {
+        "score": 5,
+        "estimate": "country",
+        "source": "national"
+      },
+      "matchedEvents": 0
+    }
+  }
+}
