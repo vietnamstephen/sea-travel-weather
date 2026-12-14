@@ -53,13 +53,16 @@ test('pure helpers escape HTML and map scores to 1-5 levels', () => {
   assert.match(F.badge(4, t), /High/);
 });
 
-test('flags expose partial, adjusted, sampleInsufficient and country-level estimate', () => {
+test('flags and score rows expose partial, sampleInsufficient and the new labels', () => {
   assert.match(F.flags(t, { partial: true }, false), /Partial sources/);
-  assert.match(F.flags(t, { overall: { adjusted: true } }, false), /consistency rule/);
+  assert.doesNotMatch(F.flags(t, { overall: { adjusted: true } }, false), /consistency rule/);
   const cityFlags = F.flags(t, { partial: true, sampleInsufficient: true }, true);
   assert.match(cityFlags, /Insufficient sample/);
   assert.match(cityFlags, /Country-level estimate/);
   assert.match(cityFlags, /Partial sources/);
+  const rows = F.scoreRows({ terrorism: 3, unrest: 2, theft: 2 }, t);
+  assert.match(rows, new RegExp(t('security.terrorHeuristic')));
+  assert.match(rows, new RegExp(t('security.countryEstimate')));
 });
 
 test('country panel renders three subscores, overall, sources, licences and disclaimer', () => {

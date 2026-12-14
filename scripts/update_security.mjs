@@ -172,9 +172,19 @@ function escapeRegExp(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/* Strict wording bands: very likely=4, likely=3, cannot/can't be ruled out=2,
+ * no such sentence=1. "high threat" / "high risk" are NOT scoring wording. */
+export function terrorismTierFromText(text) {
+  const low = String(text || '').toLowerCase();
+  const p = TERRORISM_HEURISTIC.patterns;
+  if (p.veryLikely.some((w) => low.includes(w))) return TERRORISM_HEURISTIC.tiers.veryLikely;
+  if (p.cannotBeRuledOut.some((w) => low.includes(w))) return TERRORISM_HEURISTIC.tiers.cannotBeRuledOut;
+  if (p.likely.some((w) => low.includes(w))) return TERRORISM_HEURISTIC.tiers.likely;
+  return TERRORISM_HEURISTIC.tiers.noSentence;
+}
+
 /* Pick the single country-specific likelihood sentence from FCDO Terrorism
- * sections. FCDO's boilerplate "high threat of terrorist attack globally ..."
- * is dropped unless it also names this country. */
+ * sections. FCDO's global boilerplate is dropped unless it names this country. */
 export function fcdoTerrorismTier(sections, countryName) {
   const text = (sections || []).map((s) => (s && s.text) || '').join(' ');
   const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
@@ -188,10 +198,7 @@ export function fcdoTerrorismTier(sections, countryName) {
     // Only a sentence about THIS country counts; global boilerplate and
     // sentences about other countries are ignored.
     if (isGlobal || !nameRe || !nameRe.test(raw)) continue;
-    let t = 0;
-    if (p.veryLikely.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.veryLikely;
-    else if (p.cannotBeRuledOut.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.cannotBeRuledOut;
-    else if (p.likely.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.likely;
+    const t = terrorismTierFromText(raw);
     if (t > tier) { tier = t; sentence = raw; }
   }
   return { tier, sentence };
@@ -257,7 +264,7 @@ export function combineScores(entries, expected = 3) {
 export const KEYWORD_RULES = {
   terrorism: {
     patterns: ['terroris', 'extremis', 'militan', 'insurgen', 'bombing', 'kidnap', 'attack'],
-    high: ['high threat', 'frequent', 'armed', 'widespread', 'large.scale', 'clashes'],
+    high: ['frequent', 'armed', 'widespread', 'large.scale', 'clashes'],
     medium: ['risk of', 'threat of', 'some areas', 'possible', 'occasionally']
   },
   unrest: {
@@ -281,8 +288,8 @@ export const FCDO_HEADING_RULES = {
  * sentence from the country's own FCDO Terrorism section, then add at most
  * +1 if the US or Canada text explicitly mentions terrorism. */
 export const TERRORISM_HEURISTIC = {
-  version: 1,
-  method: 'heuristic: one country-specific likelihood sentence in the FCDO Terrorism section',
+  version: 2,
+  method: 'heuristic wording bands: one country-specific likelihood sentence in the FCDO Terrorism section',
   tiers: {
     veryLikely: 4,
     likely: 3,
@@ -291,13 +298,13 @@ export const TERRORISM_HEURISTIC = {
   },
   patterns: {
     veryLikely: ['very likely', 'highly likely', 'high likelihood', 'extremely likely'],
-    likely: ['likely', 'high threat', 'high risk'],
+    likely: ['likely'],
     cannotBeRuledOut: ['cannot be ruled out', "can't be ruled out", 'cannot be excluded', "can't be excluded"],
     globalNoise: ['globally', 'worldwide', 'around the world', 'uk interests', 'british nationals'],
     usCanadaMention: ['terroris', 'extremis', 'militan', 'insurgen', 'bombing', 'kidnap']
   },
   bonus: { usCanadaMentionMax: 1, cap: 5 },
-  note: 'Deterministic heuristic (not a model score, not whole-text keyword counting).'
+  note: 'Deterministic wording bands (not a model score, not whole-text keyword counting). "high threat" and "high risk" are not scoring wording.'
 };
 
 /* I-097: city unrest is a 0/+1 adjustment over the national score. A city
@@ -377,21 +384,8 @@ export function scoreOr1(n) {
   return typeof n === 'number' && Number.isFinite(n) ? clampScore(n) : 1;
 }
 
-/* Consistency rule: if any subscore is >= 2 above the overall, raise the
- * overall to (highest subscore - 1). Scores stay clamped to 1-5. */
-export function reconcileOverall(base, subscores) {
-  const vals = (Array.isArray(subscores) ? subscores : [])
-    .filter((v) => typeof v === 'number' && Number.isFinite(v))
-    .map(clampScore);
-  let score = clampScore(base);
-  const maxSubscore = vals.length ? Math.max(...vals) : null;
-  let adjusted = false;
-  if (maxSubscore !== null && maxSubscore - score >= 2) {
-    score = maxSubscore - 1;
-    adjusted = true;
-  }
-  return { score: clampScore(score), adjusted, maxSubscore };
-}
+/* No consistency uplift: overall scores are never raised above their source
+ * median. The former reconcileOverall() rule was removed by PM decision. */
 
 export function loadSiteCountries(root = ROOT) {
   const code = readFileSync(resolve(root, 'js/data.js'), 'utf8');
@@ -680,7 +674,7 @@ async function buildNational(opts) {
       if (fc.url) {
         const secs = key === 'terrorism' ? fcdoTerrorSections : fcdoSection(securityBody, FCDO_HEADING_RULES[key]);
         const text = excerptOf(secs);
-        const score = key === 'terrorism' ? terror.tier : keywordScore(text, KEYWORD_RULES[key]);
+        const score = key === 'terrorism' ? terror.tier : null; // theft/unrest use the country base, not keywords
         entries.push(indicatorSource(
           'fcdo',
           key === 'terrorism' ? (terror.sentence || text || 'no likelihood sentence') : (text || `no ${key} section`),
@@ -690,7 +684,7 @@ async function buildNational(opts) {
         ));
       }
       if (us) {
-        const score = key === 'terrorism' ? null : keywordScore(usText, KEYWORD_RULES[key]);
+        const score = null; // theft/unrest use the country base, not keywords
         entries.push(indicatorSource(
           'usState',
           key === 'terrorism' ? (terror.usMention ? usText : 'no explicit terrorism mention') : usText,
@@ -699,7 +693,7 @@ async function buildNational(opts) {
         ));
       }
       if (ca.detail) {
-        const score = key === 'terrorism' ? null : keywordScore(caText, KEYWORD_RULES[key]);
+        const score = null; // theft/unrest use the country base, not keywords
         entries.push(indicatorSource(
           'canada',
           key === 'terrorism' ? (terror.caMention ? caText : 'no explicit terrorism mention') : caText,
@@ -879,22 +873,44 @@ async function buildGdelt(siteCountries, opts) {
 /* ----------------------------------------------------------------- assemble */
 
 export function assemble(national, gdelt, opts, siteCountries) {
-  // National consistency rule: the median overall is raised when a subscore
-  // sits 2+ levels above it (overall -> highest subscore - 1).
+  // Country composite = median of the three official publishers. No uplift.
   for (const n of Object.values(national.countries)) {
-    const ind = n.indicators || {};
-    const base = scoreOr1(n.overall && n.overall.score);
-    const rec = reconcileOverall(base, [
-      ind.terrorism && ind.terrorism.score,
-      ind.unrest && ind.unrest.score,
-      ind.theft && ind.theft.score
-    ]);
+    const med = combineScores((n.overall && n.overall.sources) || []);
+    const base = scoreOr1(med.score);
     if (n.overall) {
-      n.overall.baseScore = base;
-      n.overall.score = rec.score;
-      n.overall.adjusted = rec.adjusted;
-      n.overall.maxSubscore = rec.maxSubscore;
-      n.overall.rule = 'overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5';
+      Object.assign(n.overall, {
+        score: med.score, baseScore: base,
+        partial: med.partial, used: med.used, total: med.total,
+        rule: 'median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment'
+      });
+      delete n.overall.adjusted;
+      delete n.overall.maxSubscore;
+    }
+    const ind = n.indicators || {};
+    // Theft/robbery and protests/unrest are country-base estimates, not keyword
+    // scores. Terrorism uses the strict FCDO wording bands plus a capped bonus.
+    for (const key of ['unrest', 'theft']) {
+      const node = ind[key];
+      if (!node) continue;
+      node.score = base;
+      node.base = base;
+      node.method = 'countryBase';
+      node.partial = med.partial;
+      node.rule = key + ' = country base (median of official sources); no keyword scoring';
+      for (const s of (node.sources || [])) s.score = null;
+    }
+    const tn = ind.terrorism;
+    if (tn) {
+      const tier = terrorismTierFromText(tn.sentence || '');
+      const bonus = (tn.usMention || tn.caMention) ? TERRORISM_HEURISTIC.bonus.usCanadaMentionMax : 0;
+      tn.base = tier;
+      tn.tier = tier;
+      tn.sentence = tn.sentence || null;
+      tn.bonus = bonus;
+      tn.score = Math.min(TERRORISM_HEURISTIC.bonus.cap, tier + bonus);
+      tn.partial = Array.isArray(tn.sources) ? tn.sources.length < 3 : true;
+      tn.method = 'terrorismHeuristic';
+      tn.rule = 'FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism';
     }
   }
 
@@ -905,7 +921,6 @@ export function assemble(national, gdelt, opts, siteCountries) {
     const nationalBase = scoreOr1(nc.overall && nc.overall.score);
     const natTerror = scoreOr1(ind.terrorism && ind.terrorism.score);
     const natUnrest = scoreOr1(ind.unrest && ind.unrest.score);
-    const natTheft = scoreOr1(ind.theft && ind.theft.score);
     const e = c.gdelt.events;
     const unrestEvents = (e.protest || 0) + (e.riot || 0);
     const sampleInsufficient = (c.gdelt.matchedEvents || 0) < UNREST_SAMPLE.minEvents;
@@ -913,9 +928,10 @@ export function assemble(national, gdelt, opts, siteCountries) {
       ? natUnrest
       : scoreFromEvents(natUnrest, unrestEvents, UNREST_BANDS);
     const cityTerror = scoreFromEvents(natTerror, e.violence || 0, TERROR_BANDS);
-    const cityTheft = natTheft;
-    const cityAdjustment = (cityUnrest > natUnrest || cityTerror > natTerror) ? 1 : 0;
-    const rec = reconcileOverall(nationalBase + cityAdjustment, [cityTerror, cityUnrest, cityTheft]);
+    const cityTheft = nationalBase;
+    // One GDELT correction of 0 or +1, applied once to the city composite.
+    const gdeltCorrection = (cityUnrest > natUnrest || cityTerror > natTerror) ? 1 : 0;
+    const cityOverall = clampScore(nationalBase + gdeltCorrection);
 
     cities[key] = {
       key, country: c.country, siteId: c.siteId, id: c.id, name: c.name,
@@ -933,12 +949,12 @@ export function assemble(national, gdelt, opts, siteCountries) {
         events: { violence: e.violence || 0, total: e.violence || 0 },
         source: 'gdelt'
       },
-      theft: { score: cityTheft, estimate: 'country', source: 'national' },
+      theft: { score: cityTheft, nationalScore: nationalBase, estimate: 'country', source: 'national' },
       overall: {
-        score: rec.score, adjusted: rec.adjusted, maxSubscore: rec.maxSubscore,
-        nationalBase, cityAdjustment,
+        score: cityOverall,
+        nationalBase, gdeltCorrection,
         components: { terrorism: cityTerror, unrest: cityUnrest, theft: cityTheft },
-        rule: 'nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5'
+        rule: 'country base + GDELT correction (0 or +1); clamped 1-5'
       },
       sampleInsufficient,
       partial: !!(nc.overall && nc.overall.partial),
@@ -977,14 +993,10 @@ export function assemble(national, gdelt, opts, siteCountries) {
         aggregation: 'median of available publishers; when one is missing use ceil(mean of the two) and mark partial=true'
       },
       indicatorRules: {
-        keyword: KEYWORD_RULES,
-        fcdoHeadings: FCDO_HEADING_RULES,
-        mitigation: MITIGATION_PATTERNS,
-        scoring: 'unrest/theft: deterministic keyword rules (no keyword hit=1; hit=>=2; 3+ hits=+1; high modifier=+2 else medium=+1; rare/low wording=-2; clamped 1-5). Terrorism uses terrorismHeuristic instead.',
-        note: 'Deterministic rules over the three official texts only; no model scoring.'
+        scoring: 'Country composite = median of the three official publishers (one missing => ceil(mean of two) + partial=true). Terrorism = FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / no sentence 1) + at most +1 when the US or Canada explicitly mentions terrorism. Unrest and theft = country base, never keyword scored. City composite = country base + a single GDELT correction (0 or +1), clamped 1-5.',
+        note: 'Deterministic rules over the official texts plus a sampled GDELT feed; no model scoring and no upward consistency adjustment.'
       },
       terrorismHeuristic: TERRORISM_HEURISTIC,
-      consistencyRule: 'Any country/city: if a subscore is >= overall + 2, raise overall to (highest subscore - 1); all scores clamped 1-5. National adjusted flag is recorded on countries[iso].overall.adjusted.',
       unrestSampling: UNREST_SAMPLE,
       sources: SOURCES,
       coverage,
@@ -992,15 +1004,15 @@ export function assemble(national, gdelt, opts, siteCountries) {
       gdelt: gdelt.stats,
       cityScoring: {
         unrest: {
-          bands: UNREST_BANDS, base: 'national unrest indicator', events: 'CAMEO 14* (incl. 145 riot)',
+          bands: UNREST_BANDS, base: 'country base', events: 'CAMEO 14* (incl. 145 riot)',
           sampleInsufficient: '< ' + UNREST_SAMPLE.minEvents + ' matched sample events => no correction; sampleInsufficient=true',
           correctionThreshold: UNREST_SAMPLE.correctionThreshold
         },
         terrorism: { bands: TERROR_BANDS, base: 'national terrorism indicator', events: 'CAMEO 180/181/183' },
-        theft: { score: 'national theft indicator', estimate: 'country', display: 'country-level estimate' },
-        overall: { base: 'national overall', adjustment: '0 or +1 when a city subscore exceeds the national subscore', consistency: 'see meta.consistencyRule' },
+        theft: { score: 'country base', estimate: 'country', display: 'country-level estimate' },
+        overall: { base: 'country base', correction: 'single 0 or +1 GDELT correction; no consistency uplift' },
         radiusKm: opts.radiusKm,
-        note: 'City scores are adjustments to the national indicator, capped at 5.'
+        note: 'City scores are country-base estimates plus at most one GDELT correction, capped at 5.'
       },
       note: 'Static snapshot for display only, not a live advisory. Always link to the official source.'
     },

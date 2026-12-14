@@ -585,7 +585,7 @@
     "security.level.4": ["较高"],
     "security.level.5": ["很高"],
     "security.partial": ["部分来源缺失"],
-    "security.adjusted": ["已按一致性规则上调"],
+    "security.terrorHeuristic": ["依据英国 FCDO 措辞的启发式分档"],
     "security.sampleInsufficient": ["样本不足"],
     "security.countryEstimate": ["国家级估计"],
     "security.sources": ["数据来源与更新时间"],

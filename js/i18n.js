@@ -525,7 +525,7 @@
     "security.level.4": ["较高", "High", "Cao", "สูง", "Tinggi"],
     "security.level.5": ["很高", "Very high", "Rất cao", "สูงมาก", "Sangat tinggi"],
     "security.partial": ["部分来源缺失", "Partial sources", "Thiếu một số nguồn", "บางแหล่งข้อมูลขาดหาย", "Sebagian sumber tidak tersedia"],
-    "security.adjusted": ["已按一致性规则上调", "Raised by consistency rule", "Đã điều chỉnh tăng theo quy tắc", "ปรับเพิ่มตามกฎความสอดคล้อง", "Dinaikkan sesuai aturan konsistensi"],
+    "security.terrorHeuristic": ["依据英国 FCDO 措辞的启发式分档", "Heuristic banding based on UK FCDO wording", "Phân loại theo cách diễn đạt của FCDO Anh", "การแบ่งระดับตามถ้อยคำของ FCDO สหราชอาณาจักร", "Penjenjaran heuristik berdasarkan kata-kata FCDO Inggris"],
     "security.sampleInsufficient": ["样本不足", "Insufficient sample", "Mẫu không đủ", "ตัวอย่างไม่เพียงพอ", "Sampel tidak cukup"],
     "security.countryEstimate": ["国家级估计", "Country-level estimate", "Ước tính cấp quốc gia", "ประมาณการระดับประเทศ", "Estimasi tingkat negara"],
     "security.sources": ["数据来源与更新时间", "Sources and update times", "Nguồn dữ liệu và thời gian cập nhật", "แหล่งข้อมูลและเวลาอัปเดต", "Sumber data dan waktu pembaruan"],

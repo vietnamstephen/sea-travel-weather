@@ -1,7 +1,7 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "generatedAt": "2026-12-14T16:49:33.118Z",
+    "generatedAt": "2026-12-14T17:02:14.712Z",
     "builder": "scripts/update_security.mjs (manual run; not scheduled)",
     "scaleMap": {
       "fcdo": {
@@ -36,126 +36,12 @@
       "aggregation": "median of available publishers; when one is missing use ceil(mean of the two) and mark partial=true"
     },
     "indicatorRules": {
-      "keyword": {
-        "terrorism": {
-          "patterns": [
-            "terroris",
-            "extremis",
-            "militan",
-            "insurgen",
-            "bombing",
-            "kidnap",
-            "attack"
-          ],
-          "high": [
-            "high threat",
-            "frequent",
-            "armed",
-            "widespread",
-            "large.scale",
-            "clashes"
-          ],
-          "medium": [
-            "risk of",
-            "threat of",
-            "some areas",
-            "possible",
-            "occasionally"
-          ]
-        },
-        "unrest": {
-          "patterns": [
-            "unrest",
-            "demonstrat",
-            "protest",
-            "riot",
-            "civil disorder",
-            "strike",
-            "clashes",
-            "political situation"
-          ],
-          "high": [
-            "frequent",
-            "widespread",
-            "violent",
-            "large",
-            "armed",
-            "fighting",
-            "arrest",
-            "deadly"
-          ],
-          "medium": [
-            "occur",
-            "can occur",
-            "some areas",
-            "periodic",
-            "tension",
-            "disruption"
-          ]
-        },
-        "theft": {
-          "patterns": [
-            "theft",
-            "crime",
-            "robber",
-            "pickpocket",
-            "bag.snatch",
-            "snatch",
-            "burglar",
-            "steal"
-          ],
-          "high": [
-            "common",
-            "frequent",
-            "widespread",
-            "armed robbery",
-            "violent",
-            "tourist areas",
-            "valuables"
-          ],
-          "medium": [
-            "petty",
-            "can occur",
-            "risk",
-            "some areas",
-            "unattended"
-          ]
-        }
-      },
-      "fcdoHeadings": {
-        "terrorism": [
-          "terroris"
-        ],
-        "unrest": [
-          "civil unrest",
-          "political situation",
-          "demonstrat",
-          "protest",
-          "riot"
-        ],
-        "theft": [
-          "crime",
-          "theft",
-          "belongings",
-          "pickpocket"
-        ]
-      },
-      "mitigation": [
-        "rare",
-        "relatively low",
-        "low risk",
-        "unlikely",
-        "not common",
-        "minimal",
-        "generally safe",
-        "very safe"
-      ],
-      "scoring": "unrest/theft: deterministic keyword rules (no keyword hit=1; hit=>=2; 3+ hits=+1; high modifier=+2 else medium=+1; rare/low wording=-2; clamped 1-5). Terrorism uses terrorismHeuristic instead.",
-      "note": "Deterministic rules over the three official texts only; no model scoring."
+      "scoring": "Country composite = median of the three official publishers (one missing => ceil(mean of two) + partial=true). Terrorism = FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / no sentence 1) + at most +1 when the US or Canada explicitly mentions terrorism. Unrest and theft = country base, never keyword scored. City composite = country base + a single GDELT correction (0 or +1), clamped 1-5.",
+      "note": "Deterministic rules over the official texts plus a sampled GDELT feed; no model scoring and no upward consistency adjustment."
     },
     "terrorismHeuristic": {
-      "version": 1,
-      "method": "heuristic: one country-specific likelihood sentence in the FCDO Terrorism section",
+      "version": 2,
+      "method": "heuristic wording bands: one country-specific likelihood sentence in the FCDO Terrorism section",
       "tiers": {
         "veryLikely": 4,
         "likely": 3,
@@ -170,9 +56,7 @@
           "extremely likely"
         ],
         "likely": [
-          "likely",
-          "high threat",
-          "high risk"
+          "likely"
         ],
         "cannotBeRuledOut": [
           "cannot be ruled out",
@@ -200,9 +84,8 @@
         "usCanadaMentionMax": 1,
         "cap": 5
       },
-      "note": "Deterministic heuristic (not a model score, not whole-text keyword counting)."
+      "note": "Deterministic wording bands (not a model score, not whole-text keyword counting). \"high threat\" and \"high risk\" are not scoring wording."
     },
-    "consistencyRule": "Any country/city: if a subscore is >= overall + 2, raise overall to (highest subscore - 1); all scores clamped 1-5. National adjusted flag is recorded on countries[iso].overall.adjusted.",
     "unrestSampling": {
       "minEvents": 3,
       "correctionThreshold": 3,
@@ -703,7 +586,7 @@
             1
           ]
         ],
-        "base": "national unrest indicator",
+        "base": "country base",
         "events": "CAMEO 14* (incl. 145 riot)",
         "sampleInsufficient": "< 3 matched sample events => no correction; sampleInsufficient=true",
         "correctionThreshold": 3
@@ -727,17 +610,16 @@
         "events": "CAMEO 180/181/183"
       },
       "theft": {
-        "score": "national theft indicator",
+        "score": "country base",
         "estimate": "country",
         "display": "country-level estimate"
       },
       "overall": {
-        "base": "national overall",
-        "adjustment": "0 or +1 when a city subscore exceeds the national subscore",
-        "consistency": "see meta.consistencyRule"
+        "base": "country base",
+        "correction": "single 0 or +1 GDELT correction; no consistency uplift"
       },
       "radiusKm": 50,
-      "note": "City scores are adjustments to the national indicator, capped at 5."
+      "note": "City scores are country-base estimates plus at most one GDELT correction, capped at 5."
     },
     "note": "Static snapshot for display only, not a live advisory. Always link to the official source."
   },
@@ -749,10 +631,6 @@
       "siteId": "vn",
       "cityCount": 12,
       "overall": {
-        "score": 2,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -780,10 +658,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 1,
         "baseScore": 1,
-        "adjusted": true,
-        "maxSubscore": 3,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -828,10 +708,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": false
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 3,
+          "score": 1,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -839,7 +721,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: Vietnam has a single-party political system, which does not welcome people disagreeing with the government. Some protests in recent years have turned violent or been violently suppressed by the authorities. Avoid all protests. | Civil unre",
-              "score": 5,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -851,21 +733,24 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Vietnam . Vietnam is generally a safe destination for travelers. Petty crime is common, especially in popular tourist locations. Stay aware of your surroundings. Landmines and unexploded ordnance exist in Vietnam. Areas of greates",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime Petty crime against tourists is",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 3,
+          "score": 1,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -873,7 +758,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Protecting yourself and your belongings Violent crime against foreigners is rare, however petty crimes such as theft and pickpocketing occur regularly. Bag-snatchers operate in crowded areas and in places visited by tourists. Typically, there is a rise ",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/vietnam",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -885,18 +770,21 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Vietnam . Vietnam is generally a safe destination for travelers. Petty crime is common, especially in popular tourist locations. Stay aware of your surroundings. Landmines and unexploded ordnance exist in Vietnam. Areas of greates",
-              "score": 4,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.vnm.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime Petty crime against tourists is",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-VN.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -907,10 +795,6 @@
       "siteId": "th",
       "cityCount": 10,
       "overall": {
-        "score": 4,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -938,10 +822,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": true,
-        "maxSubscore": 5,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -986,10 +872,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 3,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 4,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -997,7 +885,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: The political situation can be unpredictable and has led to periods of civil and political unrest. Avoid protests, political gatherings, demonstrations and marches.",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1008,21 +896,24 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Thailand . Some areas have increased risk. Read the entire Travel Advisory. Thailand is generally a safe destination for travelers. Review our Travel Guidance for Thailand to learn how to prepare for a safe trip. Exercise Increase",
-              "score": 4,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 5,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1030,7 +921,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Protecting yourself and your belongings To reduce your personal risk: carry your valuables and cash securely to guard against pickpocketing beware of bag-snatchers, especially on motorbikes take care when travelling in open transport like tuk-tuks avoid",
-              "score": 5,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/thailand",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1043,18 +934,21 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Thailand . Some areas have increased risk. Read the entire Travel Advisory. Thailand is generally a safe destination for travelers. Review our Travel Guidance for Thailand to learn how to prepare for a safe trip. Exercise Increase",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.tha.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-TH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1065,10 +959,6 @@
       "siteId": "my",
       "cityCount": 4,
       "overall": {
-        "score": 4,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1096,10 +986,12 @@
             "detailRawLevel": "0"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 1,
         "baseScore": 1,
-        "adjusted": true,
-        "maxSubscore": 5,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1145,10 +1037,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 2,
+          "score": 1,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1156,7 +1050,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: In response to the current situation in Israel and Palestine, there have been peaceful demonstrations in some Malaysian cities, including outside some western embassies. It’s illegal under Malaysian law for foreign nationals to take part i",
-              "score": 2,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1167,21 +1061,24 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Malaysia . Some areas have increased risk . Read the entire Travel Advisory. Malaysia is generally a safe destination for travelers. Exercise increased caution on islands and maritime areas off the coast of Eastern Sabah from Kuda",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Coastal areas of southeastern Sabah (",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 5,
+          "score": 1,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1189,7 +1086,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Protecting yourself and your belongings Bag-snatching is common, particularly in major cities. Thieves on motorbikes can target tourists. They can cut straps or pull off bags carried on the shoulder closest to the road. They have sometimes pulled people",
-              "score": 5,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/malaysia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1201,18 +1098,21 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Malaysia . Some areas have increased risk . Read the entire Travel Advisory. Malaysia is generally a safe destination for travelers. Exercise increased caution on islands and maritime areas off the coast of Eastern Sabah from Kuda",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.mys.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Coastal areas of southeastern Sabah (",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-MY.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1223,10 +1123,6 @@
       "siteId": "sg",
       "cityCount": 3,
       "overall": {
-        "score": 2,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1254,10 +1150,12 @@
             "detailRawLevel": "0"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 1,
         "baseScore": 1,
-        "adjusted": true,
-        "maxSubscore": 3,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1302,7 +1200,9 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": false
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
           "score": 1,
@@ -1313,7 +1213,7 @@
             {
               "id": "fcdo",
               "raw": "Protests and public demonstrations: Avoid street gatherings and public demonstrations as they will be illegal if they do not have police permission. Foreigners who are not permanent residents are prohibited from attending outdoor demonstrations regardless of p",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1324,21 +1224,24 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Singapore . Singapore is generally a safe destination for travelers. Review our travel guidance for Singapore to learn how to prepare for a safe trip.",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime The crime rate is relatively lo",
-              "score": 1,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 3,
+          "score": 1,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1346,7 +1249,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Protecting your belongings Violent crime and theft are rare in Singapore. Take care of your passport. Leave valuables in a hotel safe if possible. Do not leave bags unattended. Scams Online scams and phone scams are common and may involve individuals pr",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/singapore",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1358,18 +1261,21 @@
             {
               "id": "usState",
               "raw": "Exercise normal precaution in Singapore . Singapore is generally a safe destination for travelers. Review our travel guidance for Singapore to learn how to prepare for a safe trip.",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.sgp.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Crime The crime rate is relatively lo",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 1,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1380,10 +1286,6 @@
       "siteId": "id",
       "cityCount": 4,
       "overall": {
-        "score": 4,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1411,10 +1313,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": true,
-        "maxSubscore": 5,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1459,10 +1363,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 3,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 5,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1470,7 +1376,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: The political situation in Indonesia is stable. However, elections, internal and external developments, including in the Middle East, can trigger protests or unrest. Avoid all protests, demonstrations and student and political rallies as t",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1481,18 +1387,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Indonesia due to risk of natural disasters , unrest , and terrorism . Some areas have increased risk. Read the entire Travel Advisory. Unrest Demonstrations occur frequently in Indonesia, and they are a normal part of the politica",
-              "score": 5,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
           "score": 2,
@@ -1503,7 +1412,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Sexual assault Reported cases of rape and sexual assault are high in Bali and Lombok. Be alert when out at night, and avoid areas that are poorly lit. If you call a taxi, use only registered companies, such as Bluebird, Silverbird or Express, and check ",
-              "score": 2,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/indonesia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1515,18 +1424,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Indonesia due to risk of natural disasters , unrest , and terrorism . Some areas have increased risk. Read the entire Travel Advisory. Unrest Demonstrations occur frequently in Indonesia, and they are a normal part of the politica",
-              "score": 1,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.idn.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-ID.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1537,10 +1449,6 @@
       "siteId": "ph",
       "cityCount": 4,
       "overall": {
-        "score": 4,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1568,10 +1476,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": true,
-        "maxSubscore": 5,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1617,10 +1527,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 4,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 5,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1628,7 +1540,7 @@
             {
               "id": "fcdo",
               "raw": "Demonstrations and rallies: The Philippines Bureau of Immigration has warned foreign nationals against participating in public protests and political rallies. If you participate, you may be detained and deported. Avoid demonstrations and large gatherings of pe",
-              "score": 5,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1639,21 +1551,24 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in the Philippines due to crime , terrorism , unrest , and kidnapping . Some areas have increased risk. Read the entire Travel Advisory. Exercise increased caution due to terrorism and unrest associated with ongoing insurgent activit",
-              "score": 5,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 5,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1661,7 +1576,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: There are high levels of street crime and robbery, sometimes involving weapons and firearms. Be alert when travelling on public transport and avoid displaying cash or jewellery. Armed hold-ups on ‘jeepneys’ and buses can happen, particularly in Manila a",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/philippines",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1672,18 +1587,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in the Philippines due to crime , terrorism , unrest , and kidnapping . Some areas have increased risk. Read the entire Travel Advisory. Exercise increased caution due to terrorism and unrest associated with ongoing insurgent activit",
-              "score": 5,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.phl.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-PH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1694,10 +1612,6 @@
       "siteId": null,
       "cityCount": 0,
       "overall": {
-        "score": 3,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1725,10 +1639,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": true,
-        "maxSubscore": 4,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1773,10 +1689,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 4,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1784,7 +1702,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: Land borders Be alert to the local security situation in border regions and at land crossings between countries. Get local advice before you set off. At the more remote crossing points, conditions can be basic. Local officials and tour ope",
-              "score": 2,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1796,21 +1714,24 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordinance . Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordnance . Some areas have increased risk. Read the entire Travel Advisory. Review our Trave",
-              "score": 4,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 4,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1818,7 +1739,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Organised crime A bomb was left near a casino in Phnom Penh in December 2022 and there was a shooting in the same month. Both were likely linked to organised crime, and tourists were not targeted. Protecting yourself and your belongings Most incidents o",
-              "score": 3,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/cambodia",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1831,18 +1752,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordinance . Exercise increased caution in Cambodia due to crime , unrest , and unexploded ordnance . Some areas have increased risk. Read the entire Travel Advisory. Review our Trave",
-              "score": 4,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.khm.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The Government of Canada takes the safety and security of Canadians abroad very seriously and provides credible and timely information in its Travel Advice",
-              "score": 5,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-KH.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -1853,10 +1777,6 @@
       "siteId": null,
       "cityCount": 0,
       "overall": {
-        "score": 2,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -1884,10 +1804,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -1932,10 +1854,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": false
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 3,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1943,7 +1867,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: Specific events or political disputes may trigger violent protests. You should avoid any demonstrations or large gatherings of people. Keep yourself informed of local developments.",
-              "score": 5,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1954,21 +1878,24 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Laos due to crime , unrest , and unexploded ordnances . Some areas have increased risk. Review the entire Travel Advisory. Review our Travel Guidance for Laos to learn how to prepare for a safe trip. Reconsider Travel to Xaisombou",
-              "score": 3,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Civil unrest Tensions between Laotian",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 3,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -1976,7 +1903,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Protecting yourself and your belongings Petty crime can occur in tourist areas and around ATMs. Try to have someone with you and do not carry your bank cards and cash in the same bag. Keep a copy of your passport somewhere safe. Travellers regularly rep",
-              "score": 4,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/laos",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -1989,18 +1916,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in Laos due to crime , unrest , and unexploded ordnances . Some areas have increased risk. Review the entire Travel Advisory. Review our Travel Guidance for Laos to learn how to prepare for a safe trip. Reconsider Travel to Xaisombou",
-              "score": 3,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.lao.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Civil unrest Tensions between Laotian",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-LA.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     },
@@ -2011,10 +1941,6 @@
       "siteId": null,
       "cityCount": 0,
       "overall": {
-        "score": 3,
-        "partial": false,
-        "used": 3,
-        "total": 3,
         "sources": [
           {
             "id": "fcdo",
@@ -2042,10 +1968,12 @@
             "detailRawLevel": "1"
           }
         ],
+        "partial": false,
+        "used": 3,
+        "total": 3,
+        "score": 2,
         "baseScore": 2,
-        "adjusted": true,
-        "maxSubscore": 4,
-        "rule": "overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5"
+        "rule": "median of available official publishers (one missing => ceil(mean of two), partial=true); no upward adjustment"
       },
       "indicators": {
         "terrorism": {
@@ -2090,10 +2018,12 @@
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "mentionsTerrorism": true
             }
-          ]
+          ],
+          "tier": 2,
+          "rule": "FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism"
         },
         "unrest": {
-          "score": 4,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -2101,7 +2031,7 @@
             {
               "id": "fcdo",
               "raw": "Political situation: China is ruled by a single political party. Though China is open to foreign visitors, be aware of political and cultural sensitivities. Avoid any demonstrations or large gatherings. The Chinese authorities enforce public order strictly, an",
-              "score": 4,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -2112,21 +2042,24 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in mainland China due to the arbitrary enforcement of local laws, the use of exit bans without a fair and transparent process under the law, and the risk of wrongful detention . Some areas have specific risks. Read the entire Travel ",
-              "score": 5,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Xinjiang Uyghur Autonomous Region Spo",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "unrest = country base (median of official sources); no keyword scoring"
         },
         "theft": {
-          "score": 3,
+          "score": 2,
           "partial": false,
           "used": 3,
           "total": 3,
@@ -2134,7 +2067,7 @@
             {
               "id": "fcdo",
               "raw": "Crime: Serious crime against foreign nationals is relatively rare, but incidents can happen. Take care of your belongings at major tourist sites and other busy places, particularly where foreign nationals gather. Indiscriminate attacks using vehicles as a weap",
-              "score": 1,
+              "score": null,
               "url": "https://www.gov.uk/api/content/foreign-travel-advice/china",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
               "section": [
@@ -2145,18 +2078,21 @@
             {
               "id": "usState",
               "raw": "Exercise increased caution in mainland China due to the arbitrary enforcement of local laws, the use of exit bans without a fair and transparent process under the law, and the risk of wrongful detention . Some areas have specific risks. Read the entire Travel ",
-              "score": 5,
+              "score": null,
               "url": "https://travel.state.gov/content/tsg_aem/us/en/home/international-travel/travel-advisories/destination.chn.html",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             },
             {
               "id": "canada",
               "raw": "The decision to travel is your responsibility. You are also responsible for your personal safety abroad. The purpose of this Travel Advice is to provide up-to-date information to enable you to make well-informed decisions. Xinjiang Uyghur Autonomous Region Spo",
-              "score": 3,
+              "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z"
             }
-          ]
+          ],
+          "base": 2,
+          "method": "countryBase",
+          "rule": "theft = country base (median of official sources); no keyword scoring"
         }
       }
     }
@@ -2170,10 +2106,10 @@
       "name": "Ho Chi Minh City",
       "lat": 10.8231,
       "lon": 106.6297,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2217,22 +2153,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 3,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 1,
+        "score": 2,
+        "nationalBase": 1,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 3,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2246,10 +2181,10 @@
       "name": "Hanoi",
       "lat": 21.0278,
       "lon": 105.8342,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2293,22 +2228,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2322,10 +2256,10 @@
       "name": "Da Nang",
       "lat": 16.0544,
       "lon": 108.2022,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2369,22 +2303,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2398,10 +2331,10 @@
       "name": "Phu Quoc",
       "lat": 10.227,
       "lon": 103.957,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2445,22 +2378,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2474,10 +2406,10 @@
       "name": "Nha Trang",
       "lat": 12.2388,
       "lon": 109.1967,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2521,22 +2453,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 3,
-        "adjusted": false,
-        "maxSubscore": 4,
-        "nationalBase": 2,
-        "cityAdjustment": 1,
+        "score": 2,
+        "nationalBase": 1,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 4,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -2550,10 +2481,10 @@
       "name": "Quy Nhon",
       "lat": 13.7563,
       "lon": 109.2295,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2597,22 +2528,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2626,10 +2556,10 @@
       "name": "Da Lat",
       "lat": 11.9404,
       "lon": 108.4583,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2673,22 +2603,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2702,10 +2631,10 @@
       "name": "Bac Ninh",
       "lat": 21.1861,
       "lon": 106.0763,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2749,22 +2678,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2778,10 +2706,10 @@
       "name": "Bac Giang",
       "lat": 21.2739,
       "lon": 106.1954,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2825,22 +2753,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2854,10 +2781,10 @@
       "name": "Hai Phong",
       "lat": 20.8449,
       "lon": 106.6881,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2901,22 +2828,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -2930,10 +2856,10 @@
       "name": "Binh Duong (Thu Dau Mot)",
       "lat": 10.9804,
       "lon": 106.6519,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -2977,22 +2903,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3006,10 +2931,10 @@
       "name": "Dong Nai (Bien Hoa)",
       "lat": 10.9447,
       "lon": 106.8233,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 3,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -3053,22 +2978,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
-          "unrest": 3,
-          "theft": 3
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3082,10 +3006,10 @@
       "name": "Bangkok",
       "lat": 13.7563,
       "lon": 100.5018,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3129,22 +3053,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 5,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 1,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 5,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -3158,10 +3081,10 @@
       "name": "Chiang Mai",
       "lat": 18.7883,
       "lon": 98.9853,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3205,22 +3128,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3234,10 +3156,10 @@
       "name": "Phuket",
       "lat": 7.8804,
       "lon": 98.3923,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3281,22 +3203,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3310,10 +3231,10 @@
       "name": "Pattaya",
       "lat": 12.9236,
       "lon": 100.8825,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3357,22 +3278,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 5,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 1,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 5,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3386,10 +3306,10 @@
       "name": "Chonburi",
       "lat": 13.3611,
       "lon": 100.9847,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3433,22 +3353,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 5,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 1,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 5,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3462,10 +3381,10 @@
       "name": "Rayong",
       "lat": 12.6833,
       "lon": 101.2833,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3509,22 +3428,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3538,10 +3456,10 @@
       "name": "Chachoengsao",
       "lat": 13.69,
       "lon": 101.0833,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3585,22 +3503,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3614,10 +3531,10 @@
       "name": "Ayutthaya",
       "lat": 14.3532,
       "lon": 100.5765,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3661,22 +3578,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3690,10 +3606,10 @@
       "name": "Samut Prakan",
       "lat": 13.599,
       "lon": 100.5968,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3737,22 +3653,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3766,10 +3681,10 @@
       "name": "Samut Sakhon",
       "lat": 13.5479,
       "lon": 100.2748,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 4,
-        "nationalScore": 4,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -3813,22 +3728,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 4,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3842,7 +3756,7 @@
       "name": "Singapore (island-wide)",
       "lat": 1.3521,
       "lon": 103.8198,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
         "score": 1,
         "nationalScore": 1,
@@ -3889,22 +3803,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
           "unrest": 1,
-          "theft": 3
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3918,7 +3831,7 @@
       "name": "Jurong / West",
       "lat": 1.3329,
       "lon": 103.7436,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
         "score": 1,
         "nationalScore": 1,
@@ -3965,22 +3878,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 3,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 1,
+        "score": 2,
+        "nationalBase": 1,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 3,
           "unrest": 1,
-          "theft": 3
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -3994,7 +3906,7 @@
       "name": "Changi / East",
       "lat": 1.3644,
       "lon": 103.9915,
-      "nationalBase": 2,
+      "nationalBase": 1,
       "unrest": {
         "score": 1,
         "nationalScore": 1,
@@ -4041,22 +3953,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 3,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 2,
-        "adjusted": false,
-        "maxSubscore": 3,
-        "nationalBase": 2,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 2,
           "unrest": 1,
-          "theft": 3
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4070,10 +3981,10 @@
       "name": "Kuala Lumpur",
       "lat": 3.139,
       "lon": 101.6869,
-      "nationalBase": 4,
+      "nationalBase": 1,
       "unrest": {
-        "score": 2,
-        "nationalScore": 2,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -4117,22 +4028,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 3,
-          "unrest": 2,
-          "theft": 5
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4146,10 +4056,10 @@
       "name": "Penang / George Town",
       "lat": 5.4141,
       "lon": 100.3288,
-      "nationalBase": 4,
+      "nationalBase": 1,
       "unrest": {
-        "score": 2,
-        "nationalScore": 2,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -4193,22 +4103,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 3,
-          "unrest": 2,
-          "theft": 5
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4222,10 +4131,10 @@
       "name": "Kota Kinabalu / Sabah",
       "lat": 5.9804,
       "lon": 116.0735,
-      "nationalBase": 4,
+      "nationalBase": 1,
       "unrest": {
-        "score": 2,
-        "nationalScore": 2,
+        "score": 1,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -4269,22 +4178,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 1,
+        "nationalBase": 1,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 3,
-          "unrest": 2,
-          "theft": 5
+          "unrest": 1,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4298,10 +4206,10 @@
       "name": "Johor Bahru",
       "lat": 1.4927,
       "lon": 103.7414,
-      "nationalBase": 4,
+      "nationalBase": 1,
       "unrest": {
-        "score": 3,
-        "nationalScore": 2,
+        "score": 2,
+        "nationalScore": 1,
         "bands": [
           [
             1,
@@ -4345,22 +4253,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 1,
+        "nationalScore": 1,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 5,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 1,
+        "score": 2,
+        "nationalBase": 1,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 3,
-          "unrest": 3,
-          "theft": 5
+          "unrest": 2,
+          "theft": 1
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -4374,10 +4281,10 @@
       "name": "Jakarta",
       "lat": -6.2088,
       "lon": 106.8456,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 3,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4393,7 +4300,7 @@
           "riot": 0,
           "total": 12
         },
-        "correction": 0,
+        "correction": 1,
         "sampleInsufficient": false,
         "source": "gdelt"
       },
@@ -4422,21 +4329,20 @@
       },
       "theft": {
         "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 5,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 1,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 5,
-          "unrest": 5,
+          "unrest": 3,
           "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -4450,10 +4356,10 @@
       "name": "Bali / Denpasar",
       "lat": -8.6705,
       "lon": 115.2126,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4498,21 +4404,20 @@
       },
       "theft": {
         "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 5,
+          "unrest": 2,
           "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4526,10 +4431,10 @@
       "name": "Surabaya",
       "lat": -7.2575,
       "lon": 112.7521,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4574,21 +4479,20 @@
       },
       "theft": {
         "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 4,
-          "unrest": 5,
+          "unrest": 2,
           "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4602,10 +4506,10 @@
       "name": "Yogyakarta",
       "lat": -7.7956,
       "lon": 110.3695,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 3,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4621,7 +4525,7 @@
           "riot": 0,
           "total": 3
         },
-        "correction": 0,
+        "correction": 1,
         "sampleInsufficient": false,
         "source": "gdelt"
       },
@@ -4650,21 +4554,20 @@
       },
       "theft": {
         "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 4,
-          "unrest": 5,
+          "unrest": 3,
           "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -4678,10 +4581,10 @@
       "name": "Manila",
       "lat": 14.5995,
       "lon": 120.9842,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 3,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4697,7 +4600,7 @@
           "riot": 1,
           "total": 20
         },
-        "correction": 0,
+        "correction": 1,
         "sampleInsufficient": false,
         "source": "gdelt"
       },
@@ -4725,22 +4628,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 3,
+        "nationalBase": 2,
+        "gdeltCorrection": 1,
         "components": {
           "terrorism": 5,
-          "unrest": 5,
-          "theft": 5
+          "unrest": 3,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": false,
       "partial": false,
@@ -4754,10 +4656,10 @@
       "name": "Cebu",
       "lat": 10.3157,
       "lon": 123.8854,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4801,22 +4703,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 5,
-          "unrest": 5,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4830,10 +4731,10 @@
       "name": "Davao",
       "lat": 7.1907,
       "lon": 125.4553,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4877,22 +4778,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 5,
-          "unrest": 5,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,
@@ -4906,10 +4806,10 @@
       "name": "Boracay",
       "lat": 11.9674,
       "lon": 121.9248,
-      "nationalBase": 4,
+      "nationalBase": 2,
       "unrest": {
-        "score": 5,
-        "nationalScore": 5,
+        "score": 2,
+        "nationalScore": 2,
         "bands": [
           [
             1,
@@ -4953,22 +4853,21 @@
         "source": "gdelt"
       },
       "theft": {
-        "score": 5,
+        "score": 2,
+        "nationalScore": 2,
         "estimate": "country",
         "source": "national"
       },
       "overall": {
-        "score": 4,
-        "adjusted": false,
-        "maxSubscore": 5,
-        "nationalBase": 4,
-        "cityAdjustment": 0,
+        "score": 2,
+        "nationalBase": 2,
+        "gdeltCorrection": 0,
         "components": {
           "terrorism": 5,
-          "unrest": 5,
-          "theft": 5
+          "unrest": 2,
+          "theft": 2
         },
-        "rule": "nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5"
+        "rule": "country base + GDELT correction (0 or +1); clamped 1-5"
       },
       "sampleInsufficient": true,
       "partial": false,

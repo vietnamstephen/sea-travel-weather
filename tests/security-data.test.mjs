@@ -97,6 +97,9 @@ test('terrorism heuristic: likelihood tiers, global boilerplate excluded, US/CA 
   // FCDO global boilerplate must not produce a country score on its own.
   const boiler = secs('There is a high threat of terrorist attack globally affecting UK interests and British nationals.');
   assert.equal(sec.fcdoTerrorismTier(boiler, 'Vietnam').tier, 1);
+  // "high threat" / "high risk" are no longer scoring wording.
+  assert.equal(sec.fcdoTerrorismTier(secs('There is a high threat of terrorist attack in Vietnam.'), 'Vietnam').tier, 1);
+  assert.equal(sec.fcdoTerrorismTier(secs('There is a high risk of terrorist attack in Vietnam.'), 'Vietnam').tier, 1);
   assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', '', '').score, 3);
   assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', 'terrorism risk', 'extremism').score, 4);
   assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', 'terrorism', 'terrorism').bonus, 1);
@@ -108,21 +111,34 @@ test('terrorism heuristic: likelihood tiers, global boilerplate excluded, US/CA 
   assert.equal(DATA.meta.terrorismHeuristic.tiers.noSentence, 1);
 });
 
-test('consistency rule raises overall when a subscore is 2+ higher', () => {
-  assert.deepEqual(sec.reconcileOverall(1, [5, 3, 2]), { score: 4, adjusted: true, maxSubscore: 5 });
-  assert.deepEqual(sec.reconcileOverall(2, [3, 2, 1]), { score: 2, adjusted: false, maxSubscore: 3 });
-  assert.equal(sec.reconcileOverall(4, [5, 4, 3]).score, 4); // diff of 1 needs no adjustment
+test('country composite equals the median of the official sources (no upward adjustment)', () => {
   assert.equal(sec.clampScore(9), 5);
   assert.equal(sec.clampScore(-2), 1);
   for (const c of Object.values(DATA.countries)) {
-    const subs = ['terrorism', 'unrest', 'theft'].map((k) => c.indicators[k].score);
-    for (const s of subs) assert.ok(s - c.overall.score < 2, `${c.iso} subscore ${s} vs overall ${c.overall.score}`);
+    const expected = sec.combineScores(c.overall.sources);
+    assert.equal(c.overall.score, expected.score, `${c.iso} composite vs official median`);
+    assert.equal(c.overall.adjusted, undefined, `${c.iso} consistency uplift must be gone`);
+    assert.equal(c.overall.maxSubscore, undefined, `${c.iso} consistency uplift must be gone`);
+    // theft and unrest are the country base, never keyword scores.
+    assert.equal(c.indicators.theft.score, c.overall.score, `${c.iso} theft`);
+    assert.equal(c.indicators.unrest.score, c.overall.score, `${c.iso} unrest`);
   }
+  assert.equal(DATA.countries.VN.overall.score, 1);
+  assert.equal(DATA.countries.TH.overall.score, 2);
+  assert.equal(DATA.countries.PH.overall.score, 2);
+});
+
+test('city composite lies between the country base and country base + 1', () => {
   for (const city of Object.values(DATA.cities)) {
+    const base = city.nationalBase;
     assert.ok(city.overall && city.overall.score >= 1 && city.overall.score <= 5);
-    for (const k of ['terrorism', 'unrest', 'theft']) {
-      assert.ok(city[k].score - city.overall.score < 2, `${city.key} ${k} vs overall`);
-    }
+    assert.ok(city.overall.score >= base && city.overall.score <= Math.min(5, base + 1),
+      `${city.key} overall ${city.overall.score} outside [${base}, ${base + 1}]`);
+    assert.ok([0, 1].includes(city.overall.gdeltCorrection), `${city.key} correction`);
+    assert.equal(city.overall.score, Math.max(1, Math.min(5, base + city.overall.gdeltCorrection)));
+    assert.equal(city.theft.score, base, `${city.key} theft is country base`);
+    assert.equal(city.theft.estimate, 'country');
+    assert.ok(city.unrest.score >= base && city.unrest.score <= Math.min(5, base + 1), `${city.key} unrest`);
   }
 });
 

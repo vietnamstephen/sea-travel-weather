@@ -33,16 +33,17 @@
     if (isCity) {
       if (node && node.sampleInsufficient) out += '<span class="sec-flag insufficient">' + esc(t('security.sampleInsufficient')) + '</span>';
       out += '<span class="sec-flag">' + esc(t('security.countryEstimate')) + '</span>';
-    } else if (node && node.overall && node.overall.adjusted) {
-      out += '<span class="sec-flag adjusted">' + esc(t('security.adjusted')) + '</span>';
     }
     return out;
   }
   function scoreRows(parts, t) {
     var out = '<div class="sec-scores">';
     KEYS.forEach(function (key) {
+      var note = '';
+      if (key === 'terrorism') note = '<span class="sec-note heuristic">' + esc(t('security.terrorHeuristic')) + '</span>';
+      if (key === 'theft') note = '<span class="sec-note estimate">' + esc(t('security.countryEstimate')) + '</span>';
       out += '<div class="sec-row"><span class="sec-name">' + esc(t('security.' + key)) + '</span>' +
-        badge(parts[key], t) + '<span class="sec-num">/ 5</span></div>';
+        badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + note + '</div>';
     });
     return out + '</div>';
   }
