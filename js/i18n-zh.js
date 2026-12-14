@@ -602,6 +602,10 @@
     "security.usState": ["美国国务院"],
     "security.canada": ["加拿大政府"],
     "security.gdelt": ["GDELT 2.0"],
+    "security.lic.fcdo": ["英国 FCDO Content API — 开放政府许可 v3.0 · 包含依开放政府许可 v3.0 授权的公共部门信息"],
+    "security.lic.usState": ["美国国务院旅行警示 RSS — 公有领域 · 美国国务院"],
+    "security.lic.canada": ["加拿大政府旅行建议开放数据 — 加拿大开放政府许可 2.0 · 加拿大政府"],
+    "security.lic.gdelt": ["GDELT 2.0 事件数据 — GDELT 开放数据 · GDELT Project"],
     "security.sampleWindow": ["抽样时段"]
   };
   var ORDER = { zh: 0, en: 1, vi: 2, th: 3, id: 4 };

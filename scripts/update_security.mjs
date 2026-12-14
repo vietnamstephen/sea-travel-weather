@@ -874,7 +874,10 @@ async function buildGdelt(siteCountries, opts) {
 
 export function assemble(national, gdelt, opts, siteCountries) {
   // Country composite = median of the three official publishers. No uplift.
+  const nameByIso = new Map((siteCountries || []).map((s) => [s.iso, s.name]));
   for (const n of Object.values(national.countries)) {
+    const localized = nameByIso.get(n.iso);
+    if (localized) n.nameI18n = localized;
     const med = combineScores((n.overall && n.overall.sources) || []);
     const base = scoreOr1(med.score);
     if (n.overall) {

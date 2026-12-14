@@ -1,7 +1,7 @@
 {
   "meta": {
     "schemaVersion": 1,
-    "generatedAt": "2026-12-14T17:02:14.712Z",
+    "generatedAt": "2026-12-14T17:04:13.792Z",
     "builder": "scripts/update_security.mjs (manual run; not scheduled)",
     "scaleMap": {
       "fcdo": {
@@ -786,6 +786,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "越南",
+        "en": "Vietnam",
+        "vi": "Việt Nam",
+        "th": "เวียดนาม",
+        "id": "Vietnam"
       }
     },
     "TH": {
@@ -950,6 +957,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "泰国",
+        "en": "Thailand",
+        "vi": "Thái Lan",
+        "th": "ไทย",
+        "id": "Thailand"
       }
     },
     "MY": {
@@ -1114,6 +1128,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "马来西亚",
+        "en": "Malaysia",
+        "vi": "Malaysia",
+        "th": "มาเลเซีย",
+        "id": "Malaysia"
       }
     },
     "SG": {
@@ -1277,6 +1298,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "新加坡",
+        "en": "Singapore",
+        "vi": "Singapore",
+        "th": "สิงคโปร์",
+        "id": "Singapura"
       }
     },
     "ID": {
@@ -1440,6 +1468,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "印度尼西亚",
+        "en": "Indonesia",
+        "vi": "Indonesia",
+        "th": "อินโดนีเซีย",
+        "id": "Indonesia"
       }
     },
     "PH": {
@@ -1603,6 +1638,13 @@
           "method": "countryBase",
           "rule": "theft = country base (median of official sources); no keyword scoring"
         }
+      },
+      "nameI18n": {
+        "zh": "菲律宾",
+        "en": "Philippines",
+        "vi": "Philippines",
+        "th": "ฟิลิปปินส์",
+        "id": "Filipina"
       }
     },
     "KH": {

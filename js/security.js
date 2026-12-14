@@ -12,6 +12,26 @@
   /* security-ui:pure:start */
   var ISO_BY_SITE = { vn: 'VN', th: 'TH', my: 'MY', sg: 'SG', id: 'ID', ph: 'PH' };
   var KEYS = ['terrorism', 'unrest', 'theft'];
+  var LOCALE = { zh: 'zh-CN', en: 'en-US', vi: 'vi-VN', th: 'th-TH', id: 'id-ID' };
+
+  function fmtDate(iso, lang) {
+    if (!iso) return '—';
+    var raw = String(iso);
+    // GDELT slot stamps are YYYYMMDDTHHMMSSZ rather than ISO 8601.
+    var stamp = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(raw);
+    if (stamp) raw = stamp[1] + '-' + stamp[2] + '-' + stamp[3] + 'T' + stamp[4] + ':' + stamp[5] + ':' + stamp[6] + 'Z';
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) return String(iso);
+    try {
+      return new Intl.DateTimeFormat(LOCALE[lang] || 'en-US', {
+        year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+      }).format(d);
+    } catch (e) { return String(iso); }
+  }
+  function locName(country, lang) {
+    var names = country && country.nameI18n;
+    return (names && (names[lang] || names.en)) || (country && country.name) || '';
+  }
 
   function esc(v) {
     return String(v == null ? '' : v)
@@ -47,7 +67,7 @@
     });
     return out + '</div>';
   }
-  function sourceLinks(data, country, t) {
+  function sourceLinks(data, country, t, lang) {
     var meta = data.meta || {};
     var sources = meta.sources || [];
     var byId = {};
@@ -65,11 +85,11 @@
         ? ((meta.gdelt && meta.gdelt.utcEnd) || latest)
         : (src.sourceUpdatedAt || src.fetchedAt || latest);
       html += '<li><a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(t('security.' + s.id)) + '</a>' +
-        ' · ' + esc(t('security.updated')) + ': ' + esc(updated || '—') + '</li>';
+        ' · ' + esc(t('security.updated')) + ': ' + esc(fmtDate(updated, lang)) + '</li>';
     });
     html += '</ul><div class="sec-licenses"><h3>' + esc(t('security.licenses')) + '</h3><ul>';
     sources.forEach(function (s) {
-      html += '<li>' + esc(s.name) + ' — ' + esc(s.license) + ' · ' + esc(s.attribution) + '</li>';
+      html += '<li>' + esc(t('security.lic.' + s.id)) + '</li>';
     });
     html += '</ul></div>';
     var nat = meta.gdelt && meta.gdelt.national && meta.gdelt.national[country.iso];
@@ -83,7 +103,7 @@
       '<p class="sec-disclaimer">' + esc(t('security.disclaimer')) + '</p></div>';
     return html;
   }
-  function renderCountryPanel(data, iso, t) {
+  function renderCountryPanel(data, iso, t, lang) {
     var country = data.countries && data.countries[iso];
     if (!country) return '';
     var parts = {
@@ -92,11 +112,11 @@
       theft: country.indicators.theft.score
     };
     return '<section class="section security-panel" data-security-country="' + esc(iso) + '">' +
-      '<div class="section-head"><h2>' + esc(t('security.title')) + ' · ' + esc(country.name) + '</h2>' +
+      '<div class="section-head"><h2>' + esc(t('security.title')) + ' · ' + esc(locName(country, lang)) + '</h2>' +
       '<span class="sec-hint">' + esc(t('security.subtitle')) + '</span></div>' +
       '<div class="panel"><div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
       badge(country.overall.score, t) + flags(t, country, false) + '</div>' +
-      scoreRows(parts, t) + sourceLinks(data, country, t) + '</div></section>';
+      scoreRows(parts, t) + sourceLinks(data, country, t, lang) + '</div></section>';
   }
   function renderCityPanel(data, key, t) {
     var city = data.cities && data.cities[key];
@@ -128,7 +148,7 @@
     var country = DATA.countries && DATA.countries[iso];
     if (country) {
       var box = document.createElement('div');
-      box.innerHTML = renderCountryPanel(DATA, iso, tr);
+      box.innerHTML = renderCountryPanel(DATA, iso, tr, lang());
       if (box.firstChild) main.appendChild(box.firstChild);
     }
     Array.prototype.forEach.call(main.querySelectorAll('.city-row[data-city]'), function (row) {

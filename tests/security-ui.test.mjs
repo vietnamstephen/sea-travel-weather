@@ -83,6 +83,20 @@ test('country panel renders three subscores, overall, sources, licences and disc
   assert.ok(html.includes(t('security.nationalEvents')));
 });
 
+test('country panel localizes country name, update dates and licence attribution', () => {
+  const zhT = (k) => FULL.t(k, 'zh');
+  const zh = F.renderCountryPanel(DATA, 'VN', zhT, 'zh');
+  assert.match(zh, /越南/);
+  assert.match(zh, new RegExp(FULL.t('security.lic.fcdo', 'zh')));
+  const en = F.renderCountryPanel(DATA, 'VN', t, 'en');
+  assert.match(en, /Vietnam/);
+  assert.match(en, /Open Government Licence v3\.0/);
+  // Raw ISO timestamps are never shown; every source time is localized.
+  assert.doesNotMatch(en, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  assert.doesNotMatch(en, /\d{8}T\d{6}Z/); // GDELT slot stamp is localized too
+  assert.match(en, /[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+});
+
 test('city panel renders overall, three subscores and per-city flags', () => {
   const insufficient = F.renderCityPanel(DATA, 'VN:hanoi', t);
   assert.match(insufficient, /data-security-city="VN:hanoi"/);
