@@ -11,7 +11,7 @@
  * Output          : data/security.json (in repo)
  *                   ~/WorkBuddy/reports/YETU-RISK-01/gdelt-sample.json (out of repo)
  * =========================================================================== */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
@@ -92,6 +92,11 @@ export function options(overrides = {}) {
     dataOut: process.env.SECURITY_DATA_OUT || resolve(ROOT, 'data/security.json'),
     sampleOut: process.env.SECURITY_SAMPLE_OUT ||
       resolve(homedir(), 'WorkBuddy/reports/YETU-RISK-01/gdelt-sample.json'),
+    // Manual-run reproducibility knobs (never scheduled):
+    //   gdeltCache  - out-of-repo directory for the 359 sampled ZIP files
+    //   reuseSample - reuse the exact stamp list from a previous gdelt-sample.json
+    gdeltCache: process.env.SECURITY_GDELT_CACHE || null,
+    reuseSample: process.env.SECURITY_GDELT_REUSE || null,
     ...overrides
   };
 }
@@ -163,6 +168,49 @@ export function stripHtml(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/* Pick the single country-specific likelihood sentence from FCDO Terrorism
+ * sections. FCDO's boilerplate "high threat of terrorist attack globally ..."
+ * is dropped unless it also names this country. */
+export function fcdoTerrorismTier(sections, countryName) {
+  const text = (sections || []).map((s) => (s && s.text) || '').join(' ');
+  const sentences = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  const nameRe = countryName ? new RegExp('\\b' + escapeRegExp(countryName) + '\\b', 'i') : null;
+  const p = TERRORISM_HEURISTIC.patterns;
+  let tier = TERRORISM_HEURISTIC.tiers.noSentence;
+  let sentence = null;
+  for (const raw of sentences) {
+    const low = raw.toLowerCase();
+    const isGlobal = p.globalNoise.some((w) => low.includes(w));
+    // Only a sentence about THIS country counts; global boilerplate and
+    // sentences about other countries are ignored.
+    if (isGlobal || !nameRe || !nameRe.test(raw)) continue;
+    let t = 0;
+    if (p.veryLikely.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.veryLikely;
+    else if (p.cannotBeRuledOut.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.cannotBeRuledOut;
+    else if (p.likely.some((w) => low.includes(w))) t = TERRORISM_HEURISTIC.tiers.likely;
+    if (t > tier) { tier = t; sentence = raw; }
+  }
+  return { tier, sentence };
+}
+
+/* National terrorism indicator: FCDO likelihood tier + at most +1 when the
+ * US or Canada advisory explicitly mentions terrorism. */
+export function terrorismScore(fcdoSections, countryName, usText, caText) {
+  const { tier, sentence } = fcdoTerrorismTier(fcdoSections, countryName);
+  const re = new RegExp(TERRORISM_HEURISTIC.patterns.usCanadaMention.join('|'), 'i');
+  const usMention = re.test(String(usText || ''));
+  const caMention = re.test(String(caText || ''));
+  const bonus = (usMention || caMention) ? TERRORISM_HEURISTIC.bonus.usCanadaMentionMax : 0;
+  return {
+    score: Math.min(TERRORISM_HEURISTIC.bonus.cap, tier + bonus),
+    tier, sentence, usMention, caMention, bonus
+  };
+}
+
 /* FCDO has no numeric advisory level; alert_status is converted to 1-5. */
 export const FCDO_STATUS_SCORE = {
   '': 1,
@@ -229,6 +277,38 @@ export const FCDO_HEADING_RULES = {
   theft: ['crime', 'theft', 'belongings', 'pickpocket']
 };
 
+/* I-096: terrorism is NOT a whole-text keyword score. Use one likelihood
+ * sentence from the country's own FCDO Terrorism section, then add at most
+ * +1 if the US or Canada text explicitly mentions terrorism. */
+export const TERRORISM_HEURISTIC = {
+  version: 1,
+  method: 'heuristic: one country-specific likelihood sentence in the FCDO Terrorism section',
+  tiers: {
+    veryLikely: 4,
+    likely: 3,
+    cannotBeRuledOut: 2,
+    noSentence: 1
+  },
+  patterns: {
+    veryLikely: ['very likely', 'highly likely', 'high likelihood', 'extremely likely'],
+    likely: ['likely', 'high threat', 'high risk'],
+    cannotBeRuledOut: ['cannot be ruled out', "can't be ruled out", 'cannot be excluded', "can't be excluded"],
+    globalNoise: ['globally', 'worldwide', 'around the world', 'uk interests', 'british nationals'],
+    usCanadaMention: ['terroris', 'extremis', 'militan', 'insurgen', 'bombing', 'kidnap']
+  },
+  bonus: { usCanadaMentionMax: 1, cap: 5 },
+  note: 'Deterministic heuristic (not a model score, not whole-text keyword counting).'
+};
+
+/* I-097: city unrest is a 0/+1 adjustment over the national score. A city
+ * with fewer than minEvents matched sample events is flagged sampleInsufficient
+ * and receives no adjustment. Thresholds are derived from the 359-file sample. */
+export const UNREST_SAMPLE = {
+  minEvents: 3,
+  correctionThreshold: 3,
+  note: 'Systematic sample of 359 GDELT files (~4% of the full feed). Cities with < 3 matched events are sampleInsufficient; >= 3 matched events adds +1 to the national unrest score.'
+};
+
 export const MITIGATION_PATTERNS = ['rare', 'relatively low', 'low risk', 'unlikely', 'not common', 'minimal', 'generally safe', 'very safe'];
 function countHits(text, patterns) {
   let n = 0;
@@ -285,8 +365,33 @@ export function scoreFromEvents(base, count, bands) {
   for (const [min, value] of bands) if (Number(count) >= min) add = value;
   return Math.max(1, Math.min(5, b + add));
 }
-export const UNREST_BANDS = [[1, 0], [3, 1], [6, 2], [12, 3]];
+export const UNREST_BANDS = [[1, 0], [3, 1]];
 export const TERROR_BANDS = [[1, 1], [3, 2], [6, 3]];
+
+export function clampScore(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 1;
+  return Math.max(1, Math.min(5, Math.round(v)));
+}
+export function scoreOr1(n) {
+  return typeof n === 'number' && Number.isFinite(n) ? clampScore(n) : 1;
+}
+
+/* Consistency rule: if any subscore is >= 2 above the overall, raise the
+ * overall to (highest subscore - 1). Scores stay clamped to 1-5. */
+export function reconcileOverall(base, subscores) {
+  const vals = (Array.isArray(subscores) ? subscores : [])
+    .filter((v) => typeof v === 'number' && Number.isFinite(v))
+    .map(clampScore);
+  let score = clampScore(base);
+  const maxSubscore = vals.length ? Math.max(...vals) : null;
+  let adjusted = false;
+  if (maxSubscore !== null && maxSubscore - score >= 2) {
+    score = maxSubscore - 1;
+    adjusted = true;
+  }
+  return { score: clampScore(score), adjusted, maxSubscore };
+}
 
 export function loadSiteCountries(root = ROOT) {
   const code = readFileSync(resolve(root, 'js/data.js'), 'utf8');
@@ -395,32 +500,49 @@ function parseEventLine(line) {
   const code = f[26];
   const category = cameoCategory(code);
   if (!category) return null;
-  // ActionGeo_Lat/Long sit 5 and 4 columns before DATEADDED/SOURCEURL in both
-  // the 58-column and the 61-column exports.
-  const lat = Number(f[f.length - 5]);
-  const lon = Number(f[f.length - 4]);
+  const n = f.length;
+  // GDELT 2.0 export (61 columns). ActionGeo_* are counted back from the end:
+  // Type=n-10, FullName=n-9, CountryCode=n-8, Lat=n-5, Long=n-4.
+  const geoType = Number(f[n - 10]);
+  if (geoType !== 3 && geoType !== 4) return null; // exclude country(1)/state(2)/province(5) centroids
+  const fullName = String(f[n - 9] || '').trim();
+  const countryCode = String(f[n - 8] || '').trim();
+  const lat = Number(f[n - 5]);
+  const lon = Number(f[n - 4]);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { code, category, sqlDate: f[1] || '', lat, lon };
+  return { code, category, sqlDate: f[1] || '', lat, lon, geoType, fullName, countryCode };
 }
 
 async function processGdeltFile(stamp, cities, opts) {
   const url = gdeltUrl(stamp);
-  let res;
-  try { res = await fetchBuffer(url, opts.fetchTimeoutMs); }
-  catch (e) {
-    if (e instanceof QuotaStopped) throw e;
-    return { stamp, url, status: 0, bytes: 0, rows: 0, events: [], error: e.message };
+  const cacheFile = opts.gdeltCache ? resolve(opts.gdeltCache, `${stamp}.export.CSV.zip`) : null;
+  let res = null;
+  if (cacheFile && existsSync(cacheFile)) {
+    res = { status: 200, ok: true, buffer: readFileSync(cacheFile), url };
+  } else {
+    try { res = await fetchBuffer(url, opts.fetchTimeoutMs); }
+    catch (e) {
+      if (e instanceof QuotaStopped) throw e;
+      return { stamp, url, status: 0, bytes: 0, rows: 0, events: [], geoEvents: [], error: e.message };
+    }
+    if (res.status === 404) return { stamp, url, status: 404, bytes: 0, rows: 0, events: [], geoEvents: [] };
+    if (!res.ok) return { stamp, url, status: res.status, bytes: res.buffer.length, rows: 0, events: [], geoEvents: [], error: `HTTP ${res.status}` };
+    if (cacheFile) {
+      try { mkdirSync(opts.gdeltCache, { recursive: true }); writeFileSync(cacheFile, res.buffer); }
+      catch { /* cache is optional; keep processing from memory */ }
+    }
   }
-  if (res.status === 404) return { stamp, url, status: 404, bytes: 0, rows: 0, events: [] };
-  if (!res.ok) return { stamp, url, status: res.status, bytes: res.buffer.length, rows: 0, events: [], error: `HTTP ${res.status}` };
   let text;
   try { text = unzipFirst(res.buffer).text; }
-  catch (e) { return { stamp, url, status: res.status, bytes: res.buffer.length, rows: 0, events: [], error: 'unzip: ' + e.message }; }
+  catch (e) { return { stamp, url, status: res.status, bytes: res.buffer.length, rows: 0, events: [], geoEvents: [], error: 'unzip: ' + e.message }; }
   const lines = text.split(/\r?\n/).filter(Boolean);
   const events = [];
+  const geoEvents = []; // every category event with a city-level ActionGeo (for national counts)
   for (const line of lines) {
     const ev = parseEventLine(line);
     if (!ev) continue;
+    geoEvents.push({ stamp, code: ev.code, category: ev.category, sqlDate: ev.sqlDate,
+      geoType: ev.geoType, fullName: ev.fullName, countryCode: ev.countryCode, lat: ev.lat, lon: ev.lon });
     const m = matchCity(ev.lat, ev.lon, cities, opts.radiusKm);
     if (!m) continue;
     events.push({
@@ -428,7 +550,7 @@ async function processGdeltFile(stamp, cities, opts) {
       cityKey: m.key, lat: ev.lat, lon: ev.lon, distanceKm: Number(m.distanceKm.toFixed(2))
     });
   }
-  return { stamp, url, status: 200, bytes: res.buffer.length, rows: lines.length, events };
+  return { stamp, url, status: 200, bytes: res.buffer.length, rows: lines.length, events, geoEvents };
 }
 
 /* ------------------------------------------------------------ national build */
@@ -546,24 +668,55 @@ async function buildNational(opts) {
       }));
     }
 
+    const fcdoTerrorSections = fcdoSection(securityBody, FCDO_HEADING_RULES.terrorism);
+    const usText = us ? String(us.description || '') : '';
+    const caEng = (ca.detail && ca.detail.data && ca.detail.data.eng) || {};
+    const caText = ca.detail ? stripHtml(`${caEng.security || ''} ${caEng.advisories || ''}`) : '';
+    const terror = terrorismScore(fcdoTerrorSections, c.name, usText, caText);
+
     const indicators = {};
     for (const key of ['terrorism', 'unrest', 'theft']) {
       const entries = [];
       if (fc.url) {
-        const secs = fcdoSection(securityBody, FCDO_HEADING_RULES[key]);
+        const secs = key === 'terrorism' ? fcdoTerrorSections : fcdoSection(securityBody, FCDO_HEADING_RULES[key]);
         const text = excerptOf(secs);
-        entries.push(indicatorSource('fcdo', text || `no ${key} section`, keywordScore(text, KEYWORD_RULES[key]), fc.url, fetchedAt,
-          { section: secs.map((s) => s.heading), sourceUpdatedAt: fc.updatedAt || null }));
+        const score = key === 'terrorism' ? terror.tier : keywordScore(text, KEYWORD_RULES[key]);
+        entries.push(indicatorSource(
+          'fcdo',
+          key === 'terrorism' ? (terror.sentence || text || 'no likelihood sentence') : (text || `no ${key} section`),
+          score, fc.url, fetchedAt,
+          { section: secs.map((s) => s.heading), sourceUpdatedAt: fc.updatedAt || null,
+            ...(key === 'terrorism' ? { tier: terror.tier, heuristic: 'terrorismHeuristic' } : {}) }
+        ));
       }
       if (us) {
-        entries.push(indicatorSource('usState', us.description, keywordScore(us.description, KEYWORD_RULES[key]), us.link || rssUrl, fetchedAt));
+        const score = key === 'terrorism' ? null : keywordScore(usText, KEYWORD_RULES[key]);
+        entries.push(indicatorSource(
+          'usState',
+          key === 'terrorism' ? (terror.usMention ? usText : 'no explicit terrorism mention') : usText,
+          score, us.link || rssUrl, fetchedAt,
+          key === 'terrorism' ? { mentionsTerrorism: terror.usMention } : {}
+        ));
       }
       if (ca.detail) {
-        const eng = (ca.detail.data && ca.detail.data.eng) || {};
-        const text = stripHtml(`${eng.security || ''} ${eng.advisories || ''}`);
-        entries.push(indicatorSource('canada', text, keywordScore(text, KEYWORD_RULES[key]), ca.detailUrl, fetchedAt));
+        const score = key === 'terrorism' ? null : keywordScore(caText, KEYWORD_RULES[key]);
+        entries.push(indicatorSource(
+          'canada',
+          key === 'terrorism' ? (terror.caMention ? caText : 'no explicit terrorism mention') : caText,
+          score, ca.detailUrl, fetchedAt,
+          key === 'terrorism' ? { mentionsTerrorism: terror.caMention } : {}
+        ));
       }
-      indicators[key] = condense(entries);
+      if (key === 'terrorism') {
+        indicators[key] = {
+          score: terror.score, partial: entries.length < 3, used: entries.length, total: 3,
+          method: 'terrorismHeuristic', base: terror.tier, sentence: terror.sentence,
+          bonus: terror.bonus, usMention: terror.usMention, caMention: terror.caMention,
+          sources: entries
+        };
+      } else {
+        indicators[key] = condense(entries);
+      }
     }
 
     countries[c.iso] = {
@@ -581,15 +734,34 @@ async function buildNational(opts) {
 
 /* -------------------------------------------------------------- GDELT build */
 
+/* FIPS 10-4 codes used by GDELT ActionGeo_CountryCode (verified against the
+ * 359-file sample): Vietnam VM, Philippines RP, Singapore SN (SG is Senegal),
+ * Cambodia CB, Laos LA, China CH. siteId/iso mappings stay unchanged. */
+export const FIPS_BY_ISO = {
+  VN: 'VM', TH: 'TH', MY: 'MY', SG: 'SN', ID: 'ID', PH: 'RP', KH: 'CB', LA: 'LA', CN: 'CH'
+};
+export const ISO_BY_FIPS = Object.fromEntries(Object.entries(FIPS_BY_ISO).map(([iso, fips]) => [fips, iso]));
+
 async function buildGdelt(siteCountries, opts) {
   const started = new Date();
-  const slots = gdeltSlots(started, opts);
+  let reused = null;
+  let slots;
+  if (opts.reuseSample && existsSync(opts.reuseSample)) {
+    reused = JSON.parse(readFileSync(opts.reuseSample, 'utf8'));
+    slots = (reused.files || []).map((f) => f.stamp).filter(Boolean);
+  }
+  if (!slots || !slots.length) slots = gdeltSlots(started, opts);
+  const slotHours = reused && Array.isArray(reused.meta && reused.meta.slotHours)
+    ? reused.meta.slotHours : opts.slotHours;
+  const windowDays = reused && reused.meta && reused.meta.windowDays
+    ? reused.meta.windowDays : opts.windowDays;
   const cities = flattenCities(siteCountries);
   const files = await mapLimit(slots, opts.concurrency, (stamp) => processGdeltFile(stamp, cities, opts));
   const ended = new Date();
 
   const counts = new Map();
   const allEvents = [];
+  const nationalCounts = new Map();
   for (const f of files) {
     for (const ev of f.events || []) {
       const bucket = counts.get(ev.cityKey) || { protest: 0, riot: 0, violence: 0, total: 0 };
@@ -598,6 +770,31 @@ async function buildGdelt(siteCountries, opts) {
       counts.set(ev.cityKey, bucket);
       allEvents.push(ev);
     }
+    for (const ev of f.geoEvents || []) {
+      const iso = ISO_BY_FIPS[ev.countryCode];
+      if (!iso) continue;
+      const rec = nationalCounts.get(iso) || { total: 0, cities: new Map() };
+      rec.total += 1;
+      const name = ev.fullName || '(unknown)';
+      const c = rec.cities.get(name) || { protest: 0, riot: 0, violence: 0, total: 0 };
+      c[ev.category] += 1;
+      c.total += 1;
+      rec.cities.set(name, c);
+      nationalCounts.set(iso, rec);
+    }
+  }
+
+  const national = {};
+  for (const c of COUNTRIES) {
+    const rec = nationalCounts.get(c.iso) || { total: 0, cities: new Map() };
+    const topCities = Array.from(rec.cities.entries())
+      .sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]))
+      .slice(0, 5)
+      .map(([name, counts]) => ({ name, ...counts }));
+    national[c.iso] = {
+      iso: c.iso, name: c.name, fips: FIPS_BY_ISO[c.iso],
+      events: rec.total, topCities
+    };
   }
 
   const citiesOut = {};
@@ -622,18 +819,23 @@ async function buildGdelt(siteCountries, opts) {
     stamp: f.stamp, url: f.url, status: f.status, bytes: f.bytes || 0,
     rows: f.rows || 0, matched: (f.events || []).length, error: f.error || null
   }));
+  const sampleNote = '抽样约 4%，不是全量（systematic sample ~4% of GDELT files, not the full feed）';
   const sample = {
     meta: {
       generatedAt: ended.toISOString(),
-      method: `systematic sampling: ${opts.slotHours.join(',')} UTC each day over the trailing ${opts.windowDays} days`,
-      slotHours: opts.slotHours,
-      windowDays: opts.windowDays,
+      method: `systematic sampling: ${slotHours.join(',')} UTC each day over the trailing ${windowDays} days`,
+      slotHours,
+      windowDays,
       radiusKm: opts.radiusKm,
       concurrency: opts.concurrency,
       utcStart: slots.length ? `${slots[slots.length - 1].slice(0, 8)}T${slots[slots.length - 1].slice(8, 10)}:00:00Z` : null,
       utcEnd: slots.length ? `${slots[0].slice(0, 8)}T${slots[0].slice(8, 10)}:00:00Z` : null,
       eventDateBasis: 'GDELT file slot timestamp (UTC); raw SQLDATE retained per matched event',
-      note: 'Most recent 1-2 slots may 404 while GDELT publishes; those are counted, not retried.'
+      note: 'Most recent 1-2 slots may 404 while GDELT publishes; those are counted, not retried.',
+      sampleNote,
+      geoFilter: 'ActionGeo_Type 3 or 4 only (city-level); country(1) and state/province(2/5) centroids excluded',
+      geoCountBasis: 'CAMEO 14*/145/180/181/183 events with city-level ActionGeo, grouped by ActionGeo_CountryCode (FIPS) and ActionGeo_FullName',
+      reusedFrom: reused ? opts.reuseSample : null
     },
     summary: {
       filesPlanned: slots.length,
@@ -644,16 +846,18 @@ async function buildGdelt(siteCountries, opts) {
       eventsMatched: allEvents.length,
       eventCap: 20000
     },
+    national,
     files: fileReport,
     matchedEvents: allEvents.slice(0, 20000)
   };
   return {
     cities: citiesOut,
+    national,
     sample,
     stats: {
       method: sample.meta.method,
-      slotHours: opts.slotHours,
-      windowDays: opts.windowDays,
+      slotHours,
+      windowDays,
       radiusKm: opts.radiusKm,
       filesPlanned: slots.length,
       filesOk: ok.length,
@@ -664,7 +868,10 @@ async function buildGdelt(siteCountries, opts) {
       utcStart: sample.meta.utcStart,
       utcEnd: sample.meta.utcEnd,
       eventDateBasis: sample.meta.eventDateBasis,
-      note: sample.meta.note
+      note: sample.meta.note,
+      sampleNote,
+      geoFilter: sample.meta.geoFilter,
+      national
     }
   };
 }
@@ -672,37 +879,69 @@ async function buildGdelt(siteCountries, opts) {
 /* ----------------------------------------------------------------- assemble */
 
 export function assemble(national, gdelt, opts, siteCountries) {
+  // National consistency rule: the median overall is raised when a subscore
+  // sits 2+ levels above it (overall -> highest subscore - 1).
+  for (const n of Object.values(national.countries)) {
+    const ind = n.indicators || {};
+    const base = scoreOr1(n.overall && n.overall.score);
+    const rec = reconcileOverall(base, [
+      ind.terrorism && ind.terrorism.score,
+      ind.unrest && ind.unrest.score,
+      ind.theft && ind.theft.score
+    ]);
+    if (n.overall) {
+      n.overall.baseScore = base;
+      n.overall.score = rec.score;
+      n.overall.adjusted = rec.adjusted;
+      n.overall.maxSubscore = rec.maxSubscore;
+      n.overall.rule = 'overall = max(highest subscore - 1) when any subscore >= overall + 2; clamped 1-5';
+    }
+  }
+
   const cities = {};
   for (const [key, c] of Object.entries(gdelt.cities)) {
-    const nationalCountry = national.countries[c.country] || { overall: {}, indicators: {} };
-    const base = nationalCountry.overall && nationalCountry.overall.score;
-    const theft = nationalCountry.indicators && nationalCountry.indicators.theft;
-    const unrest = nationalCountry.indicators && nationalCountry.indicators.unrest;
-    const terrorism = nationalCountry.indicators && nationalCountry.indicators.terrorism;
+    const nc = national.countries[c.country] || { overall: {}, indicators: {} };
+    const ind = nc.indicators || {};
+    const nationalBase = scoreOr1(nc.overall && nc.overall.score);
+    const natTerror = scoreOr1(ind.terrorism && ind.terrorism.score);
+    const natUnrest = scoreOr1(ind.unrest && ind.unrest.score);
+    const natTheft = scoreOr1(ind.theft && ind.theft.score);
     const e = c.gdelt.events;
+    const unrestEvents = (e.protest || 0) + (e.riot || 0);
+    const sampleInsufficient = (c.gdelt.matchedEvents || 0) < UNREST_SAMPLE.minEvents;
+    const cityUnrest = sampleInsufficient
+      ? natUnrest
+      : scoreFromEvents(natUnrest, unrestEvents, UNREST_BANDS);
+    const cityTerror = scoreFromEvents(natTerror, e.violence || 0, TERROR_BANDS);
+    const cityTheft = natTheft;
+    const cityAdjustment = (cityUnrest > natUnrest || cityTerror > natTerror) ? 1 : 0;
+    const rec = reconcileOverall(nationalBase + cityAdjustment, [cityTerror, cityUnrest, cityTheft]);
+
     cities[key] = {
       key, country: c.country, siteId: c.siteId, id: c.id, name: c.name,
       lat: c.lat, lon: c.lon,
-      nationalBase: base,
+      nationalBase,
       unrest: {
-        score: scoreFromEvents(unrest && unrest.score, e.protest + e.riot, UNREST_BANDS),
-        nationalScore: unrest && unrest.score,
-        bands: UNREST_BANDS,
-        events: { protest: e.protest, riot: e.riot, total: e.protest + e.riot },
-        source: 'gdelt'
+        score: cityUnrest, nationalScore: natUnrest, bands: UNREST_BANDS,
+        events: { protest: e.protest || 0, riot: e.riot || 0, total: unrestEvents },
+        correction: sampleInsufficient ? 0 : cityUnrest - natUnrest,
+        sampleInsufficient,
+        source: sampleInsufficient ? 'national' : 'gdelt'
       },
       terrorism: {
-        score: scoreFromEvents(terrorism && terrorism.score, e.violence, TERROR_BANDS),
-        nationalScore: terrorism && terrorism.score,
-        bands: TERROR_BANDS,
-        events: { violence: e.violence, total: e.violence },
+        score: cityTerror, nationalScore: natTerror, bands: TERROR_BANDS,
+        events: { violence: e.violence || 0, total: e.violence || 0 },
         source: 'gdelt'
       },
-      theft: {
-        score: theft && theft.score,
-        estimate: 'country',
-        source: 'national'
+      theft: { score: cityTheft, estimate: 'country', source: 'national' },
+      overall: {
+        score: rec.score, adjusted: rec.adjusted, maxSubscore: rec.maxSubscore,
+        nationalBase, cityAdjustment,
+        components: { terrorism: cityTerror, unrest: cityUnrest, theft: cityTheft },
+        rule: 'nationalBase + cityAdjustment (max +1), then consistency rule; clamped 1-5'
       },
+      sampleInsufficient,
+      partial: !!(nc.overall && nc.overall.partial),
       matchedEvents: c.gdelt.matchedEvents
     };
   }
@@ -741,17 +980,25 @@ export function assemble(national, gdelt, opts, siteCountries) {
         keyword: KEYWORD_RULES,
         fcdoHeadings: FCDO_HEADING_RULES,
         mitigation: MITIGATION_PATTERNS,
-        scoring: 'no keyword hit=1; hit=>=2; 3+ hits=+1; high modifier=+2 else medium=+1; rare/low wording=-2; clamped to 1-5',
-        note: 'Deterministic keyword rules over the three official texts only; no model scoring.'
+        scoring: 'unrest/theft: deterministic keyword rules (no keyword hit=1; hit=>=2; 3+ hits=+1; high modifier=+2 else medium=+1; rare/low wording=-2; clamped 1-5). Terrorism uses terrorismHeuristic instead.',
+        note: 'Deterministic rules over the three official texts only; no model scoring.'
       },
+      terrorismHeuristic: TERRORISM_HEURISTIC,
+      consistencyRule: 'Any country/city: if a subscore is >= overall + 2, raise overall to (highest subscore - 1); all scores clamped 1-5. National adjusted flag is recorded on countries[iso].overall.adjusted.',
+      unrestSampling: UNREST_SAMPLE,
       sources: SOURCES,
       coverage,
       nationalStatus: national.status,
       gdelt: gdelt.stats,
       cityScoring: {
-        unrest: { bands: UNREST_BANDS, base: 'national unrest indicator', events: 'CAMEO 14* (incl. 145 riot)' },
+        unrest: {
+          bands: UNREST_BANDS, base: 'national unrest indicator', events: 'CAMEO 14* (incl. 145 riot)',
+          sampleInsufficient: '< ' + UNREST_SAMPLE.minEvents + ' matched sample events => no correction; sampleInsufficient=true',
+          correctionThreshold: UNREST_SAMPLE.correctionThreshold
+        },
         terrorism: { bands: TERROR_BANDS, base: 'national terrorism indicator', events: 'CAMEO 180/181/183' },
         theft: { score: 'national theft indicator', estimate: 'country', display: 'country-level estimate' },
+        overall: { base: 'national overall', adjustment: '0 or +1 when a city subscore exceeds the national subscore', consistency: 'see meta.consistencyRule' },
         radiusKm: opts.radiusKm,
         note: 'City scores are adjustments to the national indicator, capped at 5.'
       },

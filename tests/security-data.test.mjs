@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as sec from '../scripts/update_security.mjs';
@@ -80,9 +81,62 @@ test('ActionGeo coordinate matching uses the site cities and a radius', () => {
 test('event-to-score bands are monotonic and capped', () => {
   assert.equal(sec.scoreFromEvents(1, 0, sec.UNREST_BANDS), 1);
   assert.equal(sec.scoreFromEvents(1, 3, sec.UNREST_BANDS), 2);
-  assert.equal(sec.scoreFromEvents(1, 12, sec.UNREST_BANDS), 4);
+  assert.equal(sec.scoreFromEvents(1, 12, sec.UNREST_BANDS), 2); // unrest correction is 0 or +1 only
   assert.equal(sec.scoreFromEvents(4, 99, sec.TERROR_BANDS), 5);
   assert.equal(sec.scoreFromEvents(null, 1, sec.TERROR_BANDS), 2);
+});
+
+test('terrorism heuristic: likelihood tiers, global boilerplate excluded, US/CA bonus capped at +1', () => {
+  const secs = (text) => [{ heading: 'Terrorism', text }];
+  assert.equal(sec.fcdoTerrorismTier(secs(''), 'Vietnam').tier, 1);
+  assert.equal(sec.fcdoTerrorismTier(secs('Attacks in Vietnam are very likely.'), 'Vietnam').tier, 4);
+  assert.equal(sec.fcdoTerrorismTier(secs('A terrorist attack in Thailand is likely.'), 'Thailand').tier, 3);
+  assert.equal(sec.fcdoTerrorismTier(secs('A terrorist attack in Laos cannot be ruled out.'), 'Laos').tier, 2);
+  assert.equal(sec.fcdoTerrorismTier(secs("A terrorist attack in Laos can't be ruled out."), 'Laos').tier, 2);
+  assert.equal(sec.fcdoTerrorismTier(secs('A terrorist attack cannot be ruled out.'), 'Laos').tier, 1); // not country-specific
+  // FCDO global boilerplate must not produce a country score on its own.
+  const boiler = secs('There is a high threat of terrorist attack globally affecting UK interests and British nationals.');
+  assert.equal(sec.fcdoTerrorismTier(boiler, 'Vietnam').tier, 1);
+  assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', '', '').score, 3);
+  assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', 'terrorism risk', 'extremism').score, 4);
+  assert.equal(sec.terrorismScore(secs('Attacks in Vietnam are likely.'), 'Vietnam', 'terrorism', 'terrorism').bonus, 1);
+  assert.equal(sec.terrorismScore(secs(''), 'Vietnam', 'terrorism', '').score, 2);
+  assert.ok(DATA.meta.terrorismHeuristic && DATA.meta.terrorismHeuristic.version >= 1);
+  assert.equal(DATA.meta.terrorismHeuristic.tiers.veryLikely, 4);
+  assert.equal(DATA.meta.terrorismHeuristic.tiers.likely, 3);
+  assert.equal(DATA.meta.terrorismHeuristic.tiers.cannotBeRuledOut, 2);
+  assert.equal(DATA.meta.terrorismHeuristic.tiers.noSentence, 1);
+});
+
+test('consistency rule raises overall when a subscore is 2+ higher', () => {
+  assert.deepEqual(sec.reconcileOverall(1, [5, 3, 2]), { score: 4, adjusted: true, maxSubscore: 5 });
+  assert.deepEqual(sec.reconcileOverall(2, [3, 2, 1]), { score: 2, adjusted: false, maxSubscore: 3 });
+  assert.equal(sec.reconcileOverall(4, [5, 4, 3]).score, 4); // diff of 1 needs no adjustment
+  assert.equal(sec.clampScore(9), 5);
+  assert.equal(sec.clampScore(-2), 1);
+  for (const c of Object.values(DATA.countries)) {
+    const subs = ['terrorism', 'unrest', 'theft'].map((k) => c.indicators[k].score);
+    for (const s of subs) assert.ok(s - c.overall.score < 2, `${c.iso} subscore ${s} vs overall ${c.overall.score}`);
+  }
+  for (const city of Object.values(DATA.cities)) {
+    assert.ok(city.overall && city.overall.score >= 1 && city.overall.score <= 5);
+    for (const k of ['terrorism', 'unrest', 'theft']) {
+      assert.ok(city[k].score - city.overall.score < 2, `${city.key} ${k} vs overall`);
+    }
+  }
+});
+
+test('city unrest sampling: threshold in meta, sampleInsufficient cities are not corrected', () => {
+  assert.ok(DATA.meta.unrestSampling && DATA.meta.unrestSampling.minEvents >= 1);
+  assert.equal(sec.UNREST_SAMPLE.correctionThreshold, 3);
+  for (const city of Object.values(DATA.cities)) {
+    if (city.sampleInsufficient) {
+      assert.equal(city.unrest.correction, 0);
+      assert.equal(city.unrest.score, city.unrest.nationalScore);
+    }
+    assert.equal(typeof city.sampleInsufficient, 'boolean');
+  }
+  assert.ok(Object.values(DATA.cities).some((c) => c.sampleInsufficient), 'sample should include sparse cities');
 });
 
 test('forbidden third-party sources are absent from code and data', () => {
@@ -139,4 +193,37 @@ test('snapshot JSON structure, coverage and sampling metadata', () => {
   assert.equal(g.radiusKm, 50);
   assert.deepEqual(g.slotHours, [0, 6, 12, 18]);
   assert.equal(g.windowDays, 90);
+});
+
+test('GDELT national counts, FIPS mapping and top-5 city distributions', () => {
+  const nat = DATA.meta.gdelt.national;
+  assert.ok(nat, 'meta.gdelt.national must exist');
+  const expectedFips = { VN: 'VM', TH: 'TH', MY: 'MY', SG: 'SN', ID: 'ID', PH: 'RP', KH: 'CB', LA: 'LA', CN: 'CH' };
+  assert.deepEqual(Object.keys(nat).sort(), Object.keys(expectedFips).sort());
+  for (const [iso, fips] of Object.entries(expectedFips)) {
+    assert.equal(nat[iso].fips, fips);
+    assert.equal(nat[iso].iso, iso);
+    assert.ok(Number.isFinite(nat[iso].events), `${iso} events count`);
+    assert.ok(Array.isArray(nat[iso].topCities) && nat[iso].topCities.length <= 5);
+    for (const c of nat[iso].topCities) assert.ok(c.name && Number.isFinite(c.total));
+  }
+  assert.ok(nat.CN.topCities.length > 0, 'China needs a city distribution');
+  assert.ok(nat.KH.topCities.length > 0, 'Cambodia needs a city distribution');
+  assert.ok(nat.LA.events === 0 && nat.LA.topCities.length === 0, 'Laos had no city-level events in the sample');
+  assert.match(DATA.meta.gdelt.sampleNote, /4%/);
+  assert.match(DATA.meta.gdelt.geoFilter, /3 or 4/);
+
+  const sample = JSON.parse(readFileSync(resolve(homedir(), 'WorkBuddy/reports/YETU-RISK-01/gdelt-sample.json'), 'utf8'));
+  assert.equal(sample.files.length, 359);
+  assert.deepEqual(Object.keys(sample.national).sort(), Object.keys(expectedFips).sort());
+  assert.match(sample.meta.sampleNote, /4%/);
+  assert.equal(sample.meta.geoFilter, DATA.meta.gdelt.geoFilter);
+});
+
+test('partial marking survives aggregation and is present in the snapshot', () => {
+  for (const c of Object.values(DATA.countries)) {
+    assert.equal(typeof c.overall.partial, 'boolean');
+    for (const k of ['terrorism', 'unrest', 'theft']) assert.equal(typeof c.indicators[k].partial, 'boolean');
+  }
+  for (const city of Object.values(DATA.cities)) assert.equal(typeof city.partial, 'boolean');
 });
