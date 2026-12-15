@@ -132,11 +132,32 @@ function canadaExpectedCode(riskLevel) {
   return '';
 }
 
-function liveHasSentence(canadaLive, iso, sentence) {
+/* Return the excerpt key whose text contains the sentence; false when live
+ * data exists but the sentence is absent, or null when there is no live data
+ * to compare against. liveHasSentence keeps its original boolean contract. */
+function liveExcerptKey(canadaLive, iso, sentence) {
   const c = canadaLive && canadaLive.countries && canadaLive.countries[iso];
   if (!c || !c.excerpts) return null; // no live page data: cannot compare offline
-  return Object.values(c.excerpts).some(
-    (v) => typeof v === 'string' && v.indexOf(String(sentence)) !== -1);
+  for (const [key, v] of Object.entries(c.excerpts)) {
+    if (typeof v === 'string' && v.indexOf(String(sentence)) !== -1) return key;
+  }
+  return false;
+}
+
+function liveHasSentence(canadaLive, iso, sentence) {
+  const key = liveExcerptKey(canadaLive, iso, sentence);
+  return key === null ? null : key !== false;
+}
+
+/* Human-facing citation when a sentence was confirmed on the live page: page
+ * URL, optional section name from excerptSections, and the page Last updated. */
+function liveExcerptCitation(canadaLive, iso, key) {
+  const c = (canadaLive && canadaLive.countries && canadaLive.countries[iso]) || {};
+  const parts = ['现行页面摘录中可见：' + (c.url || '')];
+  const section = c.excerptSections && c.excerptSections[key];
+  if (section) parts.push(section + ' 一节');
+  if (c.lastUpdated) parts.push('页面 Last updated: ' + c.lastUpdated);
+  return parts.join('，');
 }
 
 /** Canada live-source audit section. Pure: reads only the three snapshots and
@@ -188,9 +209,9 @@ function canadaCheckSection(security, mentions, canadaLive) {
       .filter((m) => m.source === 'canada');
     const iso = key.split(':')[0];
     for (const m of rows) {
-      const verdict = liveHasSentence(canadaLive, iso, m.sentence);
-      const note = verdict === true ? '现行页面摘录中可见'
-        : verdict === false ? '现行页面摘录中未见，需人工/会话外核对（本脚本不联网）'
+      const match = liveExcerptKey(canadaLive, iso, m.sentence);
+      const note = match !== null && match !== false ? liveExcerptCitation(canadaLive, iso, match)
+        : match === false ? '现行页面摘录中未见，需人工/会话外核对（本脚本不联网）'
           : '与 canada-live 页面无法直接比对，由人工/会话外核对结果（本脚本不联网）';
       lines.push(`- ${key}：${cell(m.sentence)} —— ${note}`);
     }
@@ -243,6 +264,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 export {
   score, theftTier, cell, floorCell, evidenceCell, countrySection,
-  sourceStatusSection, canadaCheckSection, canadaExpectedCode, buildTable
+  sourceStatusSection, canadaCheckSection, canadaExpectedCode, liveHasSentence,
+  liveExcerptKey, liveExcerptCitation, buildTable
 };
 export { ROOT, DEFAULT_OUT, SOURCE_NAMES, TIER, NOT_NAMED, CANADA_SCORE };

@@ -6,7 +6,8 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   score, theftTier, floorCell, evidenceCell, countrySection, sourceStatusSection,
-  canadaCheckSection, canadaExpectedCode, buildTable,
+  canadaCheckSection, canadaExpectedCode, liveHasSentence,
+  liveExcerptKey, liveExcerptCitation, buildTable,
   ROOT, DEFAULT_OUT, TIER, NOT_NAMED, CANADA_SCORE
 } from '../scripts/build_city_table.mjs';
 
@@ -133,7 +134,12 @@ test('Canada audit section lists raw levels, mapped scores, live risk and consis
   assert.match(md, /PH:manila：Pickpocketing and armed robberies are frequent/);
   assert.match(md, /PH:cebu：Pickpocketing and armed robberies are frequent/);
   assert.match(md, /ID:bali：Petty crime, such as pickpocketing and purse snatching/);
-  assert.doesNotMatch(md, /https?:\/\//, 'audit section adds no links and never goes online');
+  // Rule change: a confirmed sentence now cites the live human-facing page
+  // (ID:bali matches excerpts.theft). The audit still never fetches anything
+  // and never emits API/RSS/data-host addresses.
+  assert.match(md, /现行页面摘录中可见：https:\/\/travel\.gc\.ca\/destinations\/indonesia/);
+  assert.doesNotMatch(md, /\/api\/|\/_res\/rss\/|data\.international\.gc\.ca/,
+    'audit section cites only the human-facing page');
 });
 
 test('buildTable includes the Canada audit even when the live snapshot is missing', () => {
@@ -153,4 +159,59 @@ test('floorCell reports the raise with before/after scores, or no', () => {
     !l.startsWith('| ---'))) {
     assert.match(line, /\| (否|是（原 \d → 现 \d）) \|$/, 'each city row ends with the floor column');
   }
+});
+
+/* ---- City mention sentence citation (self-contained, no real data) ---- */
+const SENTENCE = 'Pickpocketing and armed robberies are frequent, especially in large cities such as Manila and Cebu.';
+function sampleCanada(sentence, opts) {
+  opts = opts || {};
+  return {
+    countries: {
+      PH: {
+        url: 'https://travel.gc.ca/destinations/philippines',
+        lastUpdated: '15 October 2026 08:02 ET',
+        excerpts: opts.noMatch ? { theft: 'unrelated text' } : { transportation: sentence },
+        excerptSections: { transportation: 'Transportation' }
+      }
+    }
+  };
+}
+const sampleMentions = () => ({ cities: { 'PH:manila': [{ source: 'canada', sentence: SENTENCE }] } });
+const noSecurity = { countries: {} };
+
+test('liveHasSentence keeps its boolean contract; liveExcerptKey returns the matched key', () => {
+  const live = sampleCanada(SENTENCE);
+  assert.equal(liveExcerptKey(live, 'PH', SENTENCE), 'transportation');
+  assert.equal(liveHasSentence(live, 'PH', SENTENCE), true);
+  assert.equal(liveExcerptKey(live, 'PH', 'absent text'), false);
+  assert.equal(liveHasSentence(live, 'PH', 'absent text'), false);
+  assert.equal(liveExcerptKey(null, 'PH', SENTENCE), null);
+  assert.equal(liveHasSentence(null, 'PH', SENTENCE), null);
+});
+
+test('found sentence cites page URL, section name and Last updated', () => {
+  const md = canadaCheckSection(noSecurity, sampleMentions(), sampleCanada(SENTENCE));
+  assert.match(md, /PH:manila/);
+  assert.ok(md.includes(
+    '现行页面摘录中可见：https://travel.gc.ca/destinations/philippines，Transportation 一节，页面 Last updated: 15 October 2026 08:02 ET'));
+  assert.doesNotMatch(md, /需人工\/会话外核对/);
+});
+
+test('not-found sentence keeps the need-manual-check wording', () => {
+  const md = canadaCheckSection(noSecurity, sampleMentions(), sampleCanada(SENTENCE, { noMatch: true }));
+  assert.match(md, /现行页面摘录中未见，需人工\/会话外核对（本脚本不联网）/);
+});
+
+test('missing canadaLive keeps the cannot-compare wording', () => {
+  const md = canadaCheckSection(noSecurity, sampleMentions(), null);
+  assert.match(md, /无法直接比对，由人工\/会话外核对结果（本脚本不联网）/);
+});
+
+test('citation omits the section clause when excerptSections has no matching key', () => {
+  const live = sampleCanada(SENTENCE);
+  delete live.countries.PH.excerptSections;
+  const md = canadaCheckSection(noSecurity, sampleMentions(), live);
+  assert.ok(md.includes(
+    '现行页面摘录中可见：https://travel.gc.ca/destinations/philippines，页面 Last updated: 15 October 2026 08:02 ET'));
+  assert.doesNotMatch(md, /一节/);
 });
