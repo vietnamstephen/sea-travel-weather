@@ -13,6 +13,13 @@
   var LEVEL_KEYS = ['green', 'yellow', 'orange', 'red'];
   var LEVEL_CLASS = ['green', 'yellow', 'orange', 'red'];
 
+  /* ADDR-01 · Worker that expands Google Maps short links.
+   * PLACEHOLDER: replace with the deployed Worker URL (see workers/shortlink/).
+   * An empty value or this placeholder disables the Worker call entirely —
+   * the front end then falls back to the place name in the share text. */
+  var SHORTLINK_WORKER = 'https://shortlink.example.workers.dev';
+  var SHORTLINK_TIMEOUT_MS = 3000;
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -272,6 +279,46 @@
     return /(?:^|[^\w.-])(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl)(?:\/|(?=$|\s))/i.test(decodeText(text));
   }
 
+  // Google Maps short-link URLs inside a share text (both maps.app.goo.gl and
+  // the older goo.gl/maps form). Newlines and spaces are both accepted.
+  function shortLinks(text) {
+    return decodeText(text).match(/(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl)\/[^\s<>"']*/gi) || [];
+  }
+
+  function workerDisabled(url) {
+    return !url || !/^https:\/\//i.test(url) || /example\.workers\.dev/i.test(url);
+  }
+
+  /* Ask the Worker to expand one short link. Returns its JSON payload on
+   * success, null when the Worker is disabled/unavailable/times out — the
+   * caller then falls back to the place name carried in the share text.
+   * `opts` is a test seam: { workerUrl, fetch, timeoutMs, setTimeout, clearTimeout }. */
+  async function expandViaWorker(link, opts) {
+    opts = opts || {};
+    var url = opts.workerUrl || SHORTLINK_WORKER;
+    if (workerDisabled(url)) return null;
+    var fetchFn = opts.fetch || (typeof fetch === 'function' ? fetch : null);
+    if (!fetchFn) return null;
+    var setTimer = opts.setTimeout || (typeof setTimeout === 'function' ? setTimeout : null);
+    var clearTimer = opts.clearTimeout || (typeof clearTimeout === 'function' ? clearTimeout : null);
+    var controller = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = null;
+    try {
+      var init = { cache: 'no-store' };
+      var signal = controller ? controller.signal : undefined;
+      if (signal) {
+        init.signal = signal;
+        if (setTimer) timer = setTimer(function () { controller.abort(); }, opts.timeoutMs || SHORTLINK_TIMEOUT_MS);
+      }
+      var response = await fetchFn(url + '?url=' + encodeURIComponent(link), init);
+      if (!response || !response.ok) return null;
+      var data = await response.json();
+      if (!data || data.error) return null;
+      return data;
+    } catch (e) { return null; }
+    finally { if (timer != null && clearTimer) clearTimer(timer); }
+  }
+
   // Timeout covers both response headers and JSON body consumption.
   async function fetchJSON(url, options) {
     var controller = new AbortController();
@@ -351,15 +398,34 @@
     return s.replace(/[\s,;|/]+/g, ' ').trim();
   }
 
-  async function resolveLocation(text, lang) {
+  async function resolveLocation(text, lang, opts) {
+    opts = opts || {};
     var coord = parseCoords(text);
     if (coord) return coord;
     var place = mapsPlace(text);
     var leftover = leftoverText(text);
     var raw = decodeText(text).trim();
     if (!place && leftover && leftover !== raw) place = leftover;
+
+    // ADDR-01: when a share text carries a Google Maps short link, try the
+    // Worker first. On success use its coordinates / parsed place; on timeout
+    // or failure fall back to the place name extracted from the share text.
+    var links = shortLinks(text);
+    for (var i = 0; i < links.length; i++) {
+      var expanded = await expandViaWorker(links[i], opts);
+      if (!expanded) continue;
+      var lat = num(expanded.lat), lon = num(expanded.lon);
+      if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+        return { lat: lat, lon: lon, label: expanded.label || expanded.url || '', method: 'worker' };
+      }
+      var workerPlace = expanded.place || (expanded.url ? mapsPlace(expanded.url) : null);
+      if (workerPlace) return geocodeText(workerPlace, lang);
+      var workerCoord = expanded.url ? parseCoords(expanded.url) : null;
+      if (workerCoord) return workerCoord;
+    }
+
     if (place) return geocodeText(place, lang);
-    if (isShortLink(text)) return { error: 'shortlink' };
+    if (links.length || isShortLink(text)) return { error: 'shortlink' };
     return geocodeText(text, lang);
   }
 
