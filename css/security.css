@@ -39,8 +39,9 @@
 .city-row summary .sec-mini-ico{font-size:11px;line-height:1}
 .city-row summary .sec-mini-num{font-size:10px;line-height:1}
 .city-row summary .sec-wallet{grid-column:1/-1;width:fit-content;max-width:100%;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--sub);font-size:11px;font-weight:700;white-space:nowrap}
-.city-row summary .sec-wallet.alert{background:#fff0e5;border-color:#f0b27a;color:#983b00}
-.city-row summary .sec-wallet.danger{background:#fdece9;border-color:#ef9a90;color:#a61e16}
+.city-row summary .sec-wallet-normal{background:#eef2f7;border-color:#dbe4f0;color:#475569}
+.city-row summary .sec-wallet-alert{background:#fff0e5;border-color:#f0b27a;color:#983b00}
+.city-row summary .sec-wallet-danger{background:#fdece9;border-color:#ef9a90;color:#a61e16}
 .city-row summary .sec-wallet-sep{opacity:.7}
 @media (min-width:680px){
   .sec-scores{grid-template-columns:repeat(3,1fr)}

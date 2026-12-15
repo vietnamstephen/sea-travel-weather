@@ -209,6 +209,52 @@ test('css keeps new city labels and short security labels on one line at 390px',
   assert.match(css, /\.city-row summary \.sec-mini-icons[^}]*white-space:nowrap/);
   assert.match(css, /\.city-row summary \.sec-wallet[^}]*white-space:nowrap/);
   assert.match(css, /\.sec-row \.sec-name[^}]*white-space:nowrap/);
-  assert.match(css, /\.sec-wallet\.alert/);
-  assert.match(css, /\.sec-wallet\.danger/);
+  assert.match(css, /\.sec-wallet-normal/);
+  assert.match(css, /\.sec-wallet-alert/);
+  assert.match(css, /\.sec-wallet-danger/);
+});
+
+/* RISK-02: the JS token (sec-wallet-<tone>) and the CSS selector must be the
+ * same string, otherwise the theft=2 label never turns orange. This test
+ * parses the stylesheet and checks the resolved background colour for each
+ * tone, not just that a class name appears somewhere. */
+test('wallet tone classes resolve to matching CSS rules with three distinct backgrounds', () => {
+  const css = read('css/security.css');
+
+  // Class emitted by walletTag() for a given theft score.
+  const emittedClass = (n) => {
+    const m = /class="sec-wallet (sec-wallet-[a-z]+)"/.exec(F.walletTag({ theft: { score: n } }, t));
+    assert.ok(m, `walletTag(${n}) must emit exactly one sec-wallet-<tone> class`);
+    return m[1];
+  };
+
+  // Background colour declared for a CSS class (scoped to its own rule block).
+  const declaredBg = (cls) => {
+    const re = new RegExp('\\.' + cls + '\\s*\\{[^}]*?background:\\s*(#[0-9a-fA-F]{3,8}|[a-zA-Z][a-zA-Z0-9-]*)\\b[^}]*\\}');
+    const m = re.exec(css);
+    assert.ok(m, `CSS must define a background colour for .${cls}`);
+    return m[1].toLowerCase();
+  };
+
+  const cls1 = emittedClass(1);
+  const cls2 = emittedClass(2);
+  const cls3 = emittedClass(3);
+  assert.equal(cls1, 'sec-wallet-normal');
+  assert.equal(cls2, 'sec-wallet-alert');
+  assert.equal(cls3, 'sec-wallet-danger');
+  assert.equal(emittedClass(5), 'sec-wallet-danger', 'theft >= 3 shares the red danger tone');
+
+  // Each emitted class has a real, distinct colour — not merely a matching name.
+  const bg1 = declaredBg(cls1);
+  const bg2 = declaredBg(cls2);
+  const bg3 = declaredBg(cls3);
+  assert.equal(new Set([bg1, bg2, bg3]).size, 3,
+    `three wallet tones must have distinct backgrounds, got ${bg1} / ${bg2} / ${bg3}`);
+
+  // Semantics: normal is neutral grey, alert is orange, danger is red.
+  // Orange has a much higher green channel than the red danger tone.
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const [, gAlert] = rgb(bg2);
+  const [, gDanger] = rgb(bg3);
+  assert.ok(gAlert > gDanger, `alert (${bg2}) should read orange, danger (${bg3}) red`);
 });
