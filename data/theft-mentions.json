@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T04:29:20.853Z",
+  "rules": {
+    "theft": "Sentence must contain one of: pickpock, snatch, theft, thief, thieves, robber, mugg, burglar, bag-snatch.",
+    "exclude": "Drop piracy/sea, drugs/alcohol/spiking and \"rare / low risk / safe\" sentences: piracy, ships, vessel, at sea, strait, maritime, sulu, celebes, malacca, drug, drink, alcohol, spik, snack, rare, low risk, safe.",
+    "city": "Case-sensitive whole-word alias match. Aliases = city name split on / ( ) plus a fixed alias table. Singapore (SG:*) cities are excluded: naming Singapore is country-level, not city-level.",
+    "country": "For each source, take the first pickpock/snatch sentence that names no city (max one).",
+    "sources": "FCDO API content -> public /safety-and-security#<heading id>; Canada public travel.gc.ca page (not the 2014 JSON detailUrl); US travel.state.gov page status only (403 on automation, no RSS fallback)."
+  },
+  "sourceStatus": {
+    "VN": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/vietnam/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/vietnam",
+        "lastUpdated": "19 October 2026 10:37 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/vietnam-travel-advisory.html"
+      }
+    },
+    "TH": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/thailand/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/thailand",
+        "lastUpdated": "09 December 2026 12:59 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/thailand-travel-advisory.html"
+      }
+    },
+    "MY": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/malaysia/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/malaysia",
+        "lastUpdated": "09 October 2026 06:57 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/malaysia-travel-advisory.html"
+      }
+    },
+    "SG": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/singapore/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/singapore",
+        "lastUpdated": "01 December 2026 09:27 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/singapore-travel-advisory.html"
+      }
+    },
+    "ID": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/indonesia/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/indonesia",
+        "lastUpdated": "04 December 2026 16:33 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/indonesia-travel-advisory.html"
+      }
+    },
+    "PH": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/philippines/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/philippines",
+        "lastUpdated": "15 October 2026 08:02 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/philippines-travel-advisory.html"
+      }
+    },
+    "KH": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/cambodia/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/cambodia",
+        "lastUpdated": "14 October 2026 08:53 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/cambodia-travel-advisory.html"
+      }
+    },
+    "LA": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/laos/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/laos",
+        "lastUpdated": "15 October 2026 04:53 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/laos-travel-advisory.html"
+      }
+    },
+    "CN": {
+      "fcdo": {
+        "status": 200,
+        "url": "https://www.gov.uk/foreign-travel-advice/china/safety-and-security"
+      },
+      "canada": {
+        "status": 200,
+        "url": "https://travel.gc.ca/destinations/china",
+        "lastUpdated": "07 December 2026 11:27 ET"
+      },
+      "usState": {
+        "status": 403,
+        "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/china-travel-advisory.html"
+      }
+    }
+  },
+  "cities": {
+    "ID:bali": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/indonesia/safety-and-security#protecting-your-belongings",
+        "section": "protecting-your-belongings",
+        "matched": "Bali",
+        "sentence": "There are often reports of bag-snatching in Bali."
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/indonesia",
+        "section": null,
+        "matched": "Bali",
+        "sentence": "Petty crime, such as pickpocketing and purse snatching, occurs throughout Indonesia, specifically in tourist areas, such as Bali and Lombok."
+      }
+    ],
+    "PH:manila": [
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/philippines",
+        "section": null,
+        "matched": "Manila",
+        "sentence": "Pickpocketing and armed robberies are frequent, especially in large cities such as Manila and Cebu."
+      }
+    ],
+    "PH:cebu": [
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/philippines",
+        "section": null,
+        "matched": "Cebu",
+        "sentence": "Pickpocketing and armed robberies are frequent, especially in large cities such as Manila and Cebu."
+      }
+    ]
+  },
+  "countries": {
+    "VN": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/vietnam/safety-and-security#protecting-yourself-and-your-belongings",
+        "sentence": "Bag-snatchers operate in crowded areas and in places visited by tourists."
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/vietnam",
+        "sentence": "Petty crime, such as pickpocketing and purse snatching, occurs but is most prevalent in larger cities and may increase during major public holidays, such as Tet (Lunar New Year)."
+      }
+    ],
+    "TH": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/thailand/safety-and-security#protecting-yourself-and-your-belongings",
+        "sentence": "carry your valuables and cash securely to guard against pickpocketing"
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/thailand",
+        "sentence": "Petty crime, such as purse snatching, pickpocketing and theft, is common."
+      }
+    ],
+    "MY": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/malaysia/safety-and-security#protecting-yourself-and-your-belongings",
+        "sentence": "Bag-snatching is common, particularly in major cities."
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/malaysia",
+        "sentence": "Petty crime, however, such as pickpocketing, purse snatching, and snatch-and-grab incidents is prevalent, especially in tourist areas and at the airport."
+      }
+    ],
+    "SG": [
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/singapore",
+        "sentence": "Petty crime, such as pickpocketing and purse snatching, occurs, particularly in the following locations:"
+      }
+    ],
+    "ID": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/indonesia/safety-and-security#protecting-your-belongings",
+        "sentence": "Be aware of the risk of street crime such as bag-snatching and pickpocketing, particularly in busy tourist areas."
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/indonesia",
+        "sentence": "keep your belongings secure due to pickpocketing"
+      }
+    ],
+    "PH": [
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/philippines",
+        "sentence": "Petty crime, such as pickpocketing, swarming and bag snatching, occurs, especially in urban areas."
+      }
+    ],
+    "KH": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/cambodia/safety-and-security#protecting-yourself-and-your-belongings",
+        "sentence": "Most incidents of theft are bag snatchings, often by thieves riding past on motorbikes."
+      },
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/cambodia",
+        "sentence": "Petty crime, such as phone and bag snatching, occurs frequently."
+      }
+    ],
+    "LA": [
+      {
+        "source": "fcdo",
+        "sourceUrl": "https://www.gov.uk/foreign-travel-advice/laos/safety-and-security#protecting-yourself-and-your-belongings",
+        "sentence": "Travellers regularly report random bag snatches, often by people on motorcycles."
+      }
+    ],
+    "CN": [
+      {
+        "source": "canada",
+        "sourceUrl": "https://travel.gc.ca/destinations/china",
+        "sentence": "Petty crime, such as pickpocketing, purse snatching and theft of mobile phones and other electronic devices occurs, even during the day."
+      }
+    ]
+  }
+}
