@@ -1,0 +1,5 @@
+name = "yetu-shortlink"
+main = "src/index.js"
+compatibility_date = "2026-12-15"
+
+# No account_id, no bindings (KV/D1/etc.), no observability / log storage.
