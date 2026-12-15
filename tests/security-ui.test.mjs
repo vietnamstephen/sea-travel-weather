@@ -114,8 +114,10 @@ test('rendered hrefs never use API, RSS, JSON, XML or data-host addresses', () =
     }
   }
   for (const key of Object.keys(DATA.cities)) {
-    const html = F.renderCityPanel(DATA, key, t);
-    for (const re of banned) assert.doesNotMatch(html, re, `${key} leaked ${re}`);
+    for (const lang of LANGS) {
+      const html = F.renderCityPanel(DATA, key, (k) => FULL.t(k, lang), lang);
+      for (const re of banned) assert.doesNotMatch(html, re, `${key}/${lang} leaked ${re}`);
+    }
   }
 });
 
@@ -279,4 +281,98 @@ test('wallet tone classes resolve to matching CSS rules with three distinct back
   const [, gAlert] = rgb(bg2);
   const [, gDanger] = rgb(bg3);
   assert.ok(gAlert > gDanger, `alert (${bg2}) should read orange, danger (${bg3}) red`);
+});
+
+/* YETU-LINK-01 commit 2: every score row is an expandable, keyboard-usable
+ * <details>, in both languages, for all nine countries and every city. */
+const SLUG = {
+  VN: 'vietnam', TH: 'thailand', MY: 'malaysia', SG: 'singapore', ID: 'indonesia',
+  PH: 'philippines', KH: 'cambodia', LA: 'laos', CN: 'china'
+};
+
+test('every country and city score is an expandable details row in zh and en', () => {
+  for (const iso of Object.keys(DATA.countries)) {
+    for (const lang of ['zh', 'en']) {
+      const html = F.renderCountryPanel(DATA, iso, (k) => FULL.t(k, lang), lang);
+      assert.match(html, /<details class="sec-overall-box">/, `${iso}/${lang} overall`);
+      assert.match(html, /<summary>/, `${iso}/${lang} overall summary`);
+      assert.equal((html.match(/<details class="sec-row"/g) || []).length, 3, `${iso}/${lang} three rows`);
+      assert.equal((html.match(/<summary>/g) || []).length, 4, `${iso}/${lang} four disclosures`);
+    }
+  }
+  for (const key of Object.keys(DATA.cities)) {
+    for (const lang of ['zh', 'en']) {
+      const html = F.renderCityPanel(DATA, key, (k) => FULL.t(k, lang), lang);
+      assert.match(html, /<details class="sec-overall-box">/, key);
+      assert.equal((html.match(/<details class="sec-row"/g) || []).length, 3, key);
+      assert.equal((html.match(/<summary>/g) || []).length, 4, key);
+    }
+  }
+});
+
+test('expanded explanations link to three official pages with correct FCDO anchors', () => {
+  for (const iso of Object.keys(SLUG)) {
+    const slug = SLUG[iso];
+    const html = F.renderCountryPanel(DATA, iso, t, 'en');
+    for (const url of [
+      `https://www.gov.uk/foreign-travel-advice/${slug}`,
+      `https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/${slug}-travel-advisory.html`,
+      `https://travel.gc.ca/destinations/${slug}`
+    ]) assert.ok(html.includes(url), `${iso} missing ${url}`);
+    for (const anchor of ['terrorism', 'political-situation', 'crime']) {
+      assert.ok(html.includes(
+        `https://www.gov.uk/foreign-travel-advice/${slug}/safety-and-security#${anchor}`),
+        `${iso} missing FCDO #${anchor}`);
+    }
+  }
+});
+
+test('zh summaries start with the required prefix; en has English explanations', () => {
+  const prefix = '摘要，以原文为准：';
+  const enPrefix = 'Summary (original text prevails):';
+  for (const iso of Object.keys(DATA.countries)) {
+    const zh = F.renderCountryPanel(DATA, iso, (k) => FULL.t(k, 'zh'), 'zh');
+    assert.equal((zh.match(/摘要，以原文为准：/g) || []).length, 4, `${iso} zh country`);
+    assert.ok(F.renderCountryPanel(DATA, iso, t, 'en').includes(enPrefix), `${iso} en country`);
+  }
+  for (const key of Object.keys(DATA.cities)) {
+    const zh = F.renderCityPanel(DATA, key, (k) => FULL.t(k, 'zh'), 'zh');
+    assert.equal((zh.match(/摘要，以原文为准：/g) || []).length, 4, `${key} zh city`);
+    assert.ok(F.renderCityPanel(DATA, key, t, 'en').includes(enPrefix), `${key} en city`);
+  }
+});
+
+test('FCDO raw sentence is quoted verbatim in English in every language', () => {
+  const raw = DATA.countries.VN.indicators.terrorism.sources.find((s) => s.id === 'fcdo').raw;
+  for (const lang of LANGS) {
+    const html = F.renderCountryPanel(DATA, 'VN', (k) => FULL.t(k, lang), lang);
+    assert.ok(html.includes('<q class="sec-original">' + F.esc(raw) + '</q>'), lang);
+  }
+});
+
+test('scoring-detail i18n keys are complete in five languages and the zh-only pack', () => {
+  const keys = [
+    'security.expandAria', 'security.sourceUpdated', 'security.used', 'security.summaryPrefix',
+    'security.summaryPartial', 'security.summaryOverall', 'security.overallRule',
+    'security.terrorRule', 'security.baseRule', 'security.tier', 'security.bonus',
+    'security.summaryTerror', 'security.summaryBase', 'security.nationalScore',
+    'security.components', 'security.nationalBase', 'security.gdeltCorrection',
+    'security.adjusted', 'security.notAdjusted', 'security.eventsLine', 'security.radius',
+    'security.gdeltHome', 'security.gdeltAbout', 'security.sourceLabel',
+    'security.estimateNote', 'security.summaryCityOverall', 'security.summaryCityPart',
+    'security.summaryCityTheft'
+  ];
+  for (const key of keys) {
+    assert.equal(FULL.dict[key] && FULL.dict[key].length, 5, `${key} needs five translations`);
+    for (const v of FULL.dict[key]) assert.ok(typeof v === 'string' && v.trim(), `${key} empty`);
+    assert.equal(ZH.dict[key] && ZH.dict[key][0], FULL.dict[key][0], `${key} zh mismatch`);
+  }
+});
+
+test('CSS keeps summary short labels and caret on one line at 390px', () => {
+  const css = read('css/security.css');
+  assert.match(css, /\.sec-row\s*\{[^}]*display:block/);
+  assert.match(css, /\.sec-row>summary\s*\{[^}]*display:flex[^}]*\}/);
+  assert.match(css, /\.sec-caret\s*\{[^}]*white-space:nowrap/);
+  assert.match(css, /\.sec-detail-score\s*\{[^}]*white-space:nowrap/);
 });

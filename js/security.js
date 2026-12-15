@@ -93,14 +93,18 @@
     }
     return out;
   }
-  function scoreRows(parts, t) {
+  function scoreRows(parts, t, detailFor) {
     var out = '<div class="sec-scores">';
     KEYS.forEach(function (key) {
       var note = '';
       if (key === 'terrorism') note = '<span class="sec-note heuristic">' + esc(t('security.terrorHeuristic')) + '</span>';
       if (key === 'theft') note = '<span class="sec-note estimate">' + esc(t('security.countryEstimate')) + '</span>';
-      out += '<div class="sec-row"><span class="sec-name">' + esc(t('security.' + key)) + '</span>' +
-        badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + note + '</div>';
+      var summary = '<span class="sec-name">' + esc(t('security.' + key)) + '</span>' +
+        badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + note;
+      var body = detailFor ? detailFor(key) : '';
+      out += '<details class="sec-row"' + (body ? '' : ' data-sec-static="1"') + '>' +
+        '<summary>' + summary + '<span class="sec-caret" aria-hidden="true">▾</span></summary>' +
+        body + '</details>';
     });
     return out + '</div>';
   }
@@ -170,6 +174,176 @@
       '<p class="sec-disclaimer">' + esc(t('security.disclaimer')) + '</p></div>';
     return html;
   }
+  function num(v) { var n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function sourceUpdated(src, data, iso, lang) {
+    var stamp = src.sourceUpdatedAt || src.fetchedAt;
+    if (!stamp) {
+      var c = data && data.countries && data.countries[iso];
+      var list = (c && c.overall && c.overall.sources) || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].fetchedAt) { stamp = list[i].fetchedAt; break; }
+      }
+    }
+    return fmtDate(stamp, lang);
+  }
+  function latestOverallUpdated(data, iso, lang) {
+    var c = data && data.countries && data.countries[iso];
+    var list = (c && c.overall && c.overall.sources) || [];
+    var latest = null;
+    list.forEach(function (s) {
+      var u = s.sourceUpdatedAt || s.fetchedAt;
+      if (u && (!latest || u > latest)) latest = u;
+    });
+    return fmtDate(latest, lang);
+  }
+
+  /* Three official publishers, each with a human-facing link, the original
+   * text (FCDO kept in English as a quotation) and a localized update time. */
+  function officialSourceList(data, iso, t, lang, opt) {
+    opt = opt || {};
+    var country = data && data.countries && data.countries[iso];
+    var list = opt.indicator
+      ? (((country && country.indicators[opt.indicator]) || {}).sources || [])
+      : ((country && country.overall && country.overall.sources) || []);
+    var wanted = { fcdo: 1, usState: 1, canada: 1 };
+    var html = '<ul class="sec-source-detail">';
+    list.forEach(function (s) {
+      if (!wanted[s.id]) return;
+      var name = esc(t('security.' + s.id));
+      var url = sourceWebUrl(data, iso, s.id, opt.section);
+      html += '<li>' + (url
+        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + name + '</a>'
+        : name);
+      if (s.score != null) {
+        html += ' <span class="sec-detail-score">' + esc(t('security.level.' + scoreOf(s.score))) +
+          ' (' + scoreOf(s.score) + ')</span>';
+      }
+      if (s.raw) html += ' <q class="sec-original">' + esc(s.raw) + '</q>';
+      html += ' · ' + esc(t('security.sourceUpdated')) + ': ' +
+        esc(sourceUpdated(s, data, iso, lang)) + '</li>';
+    });
+    return html + '</ul>';
+  }
+
+  function detailBox(summaryHtml, body, cls) {
+    return '<details class="' + esc(cls) + '">' +
+      '<summary>' + summaryHtml + '<span class="sec-caret" aria-hidden="true">▾</span></summary>' +
+      (body || '') + '</details>';
+  }
+  function fill(template, vars) {
+    var out = String(template);
+    Object.keys(vars || {}).forEach(function (k) {
+      out = out.split('{' + k + '}').join(String(vars[k]));
+    });
+    return out;
+  }
+  function summaryLine(t, template, vars) {
+    return '<p class="sec-summary">' + esc(fill(t('security.summaryPrefix') + t(template), vars)) + '</p>';
+  }
+
+  function countryOverallDetail(data, iso, t, lang) {
+    var o = data.countries[iso].overall;
+    var s = scoreOf(o.score);
+    var html = '<div class="sec-detail"><div class="sec-detail-title">' +
+      esc(t('security.overall')) + ' · ' + esc(t('security.level.' + s)) + '</div>';
+    html += officialSourceList(data, iso, t, lang, {});
+    html += '<p class="sec-rule">' + esc(t('security.overallRule')) + '</p>';
+    html += '<p class="sec-rule-meta">' + esc(t('security.used')) + ': ' + num(o.used) + ' / ' + num(o.total) +
+      (o.partial ? ' · ' + esc(t('security.partial')) : '') + '</p>';
+    html += summaryLine(t, 'security.summaryOverall', {
+      n: s, level: t('security.level.' + s), used: num(o.used), total: num(o.total),
+      partial: o.partial ? t('security.summaryPartial') : ''
+    });
+    return html + '</div>';
+  }
+
+  function countryPartDetail(data, iso, key, t, lang) {
+    var ind = data.countries[iso].indicators[key];
+    var s = scoreOf(ind.score);
+    var html = '<div class="sec-detail"><div class="sec-detail-title">' +
+      esc(t('security.' + key)) + ' · ' + esc(t('security.level.' + s)) + '</div>';
+    html += officialSourceList(data, iso, t, lang, { indicator: key, section: key, quote: true });
+    if (key === 'terrorism') {
+      html += '<p class="sec-rule">' + esc(t('security.terrorRule')) + '</p>';
+      html += '<p class="sec-rule-meta">' + esc(t('security.tier')) + ': ' + esc(num(ind.tier)) +
+        ' · ' + esc(t('security.bonus')) + ': ' + esc(num(ind.bonus)) + '</p>';
+      html += summaryLine(t, 'security.summaryTerror', {
+        tier: num(ind.tier), bonus: num(ind.bonus), n: s, level: t('security.level.' + s)
+      });
+    } else {
+      html += '<p class="sec-rule">' + esc(t('security.baseRule')) + '</p>';
+      html += summaryLine(t, 'security.summaryBase', { n: s, level: t('security.level.' + s) });
+    }
+    return html + '</div>';
+  }
+
+  function cityOverallDetail(data, key, t, lang) {
+    var city = data.cities[key];
+    var o = city.overall;
+    var comp = o.components || {};
+    var s = scoreOf(o.score);
+    var corr = num(o.gdeltCorrection);
+    var corrText = (corr > 0 ? '+' : '') + corr;
+    var html = '<div class="sec-detail"><div class="sec-detail-title">' +
+      esc(t('security.overall')) + ' · ' + esc(t('security.level.' + s)) + '</div>';
+    html += '<p class="sec-rule">' + esc(t('security.components')) + ': ' +
+      KEYS.map(function (k) {
+        return esc(t('security.' + k)) + ' ' + num(comp[k]);
+      }).join(' · ') + '</p>';
+    html += '<p class="sec-rule-meta">' + esc(t('security.nationalBase')) + ': ' + num(o.nationalBase) +
+      ' · ' + esc(t('security.gdeltCorrection')) + ': ' + corrText + '</p>';
+    html += officialSourceList(data, city.country, t, lang, {});
+    html += summaryLine(t, 'security.summaryCityOverall', {
+      base: num(o.nationalBase), corr: corrText, n: s, level: t('security.level.' + s)
+    });
+    return html + '</div>';
+  }
+
+  function cityPartDetail(data, key, part, t, lang) {
+    var city = data.cities[key];
+    var node = city[part];
+    var iso = city.country;
+    var ev = node.events || {};
+    var g = data.meta.gdelt || {};
+    var s = scoreOf(node.score);
+    var adjusted = node.source === 'gdelt';
+    var html = '<div class="sec-detail"><div class="sec-detail-title">' +
+      esc(t('security.' + part)) + ' · ' + esc(t('security.level.' + s)) + '</div>';
+    html += '<p class="sec-rule-meta">' + esc(t('security.nationalScore')) + ': ' + num(node.nationalScore) +
+      ' · ' + esc(t(adjusted ? 'security.adjusted' : 'security.notAdjusted')) + '</p>';
+    if (ev.protest != null || ev.riot != null || ev.violence != null || ev.total != null) {
+      html += '<p class="sec-rule-meta">' + esc(fill(t('security.eventsLine'), {
+        p: num(ev.protest), r: num(ev.riot), v: num(ev.violence), tot: num(ev.total)
+      })) + '</p>';
+    }
+    html += '<p class="sec-rule-meta">' + esc(t('security.sampleWindow')) + ': ' +
+      esc(fmtDate(g.utcStart, lang)) + ' — ' + esc(fmtDate(g.utcEnd, lang)) +
+      ' · ' + esc(fill(t('security.radius'), { n: num(g.radiusKm) })) + '</p>';
+    html += '<p class="sec-rule">' + esc(t('security.gdeltNote')) + '</p>';
+    var gdeltUrl = sourceWebUrl(data, iso, 'gdelt');
+    var fcdoUrl = sourceWebUrl(data, iso, 'fcdo');
+    html += '<p class="sec-rule-meta">' + esc(t('security.sourceLabel')) + ': ' +
+      '<a href="' + esc(gdeltUrl) + '" target="_blank" rel="noopener">' + esc(t('security.gdelt')) + '</a>' +
+      ' (<a href="' + esc(licenceWebUrl('gdelt')) + '" target="_blank" rel="noopener">' + esc(t('security.gdeltAbout')) + '</a>)' +
+      ' · ' + esc(t('security.sourceUpdated')) + ': ' + esc(fmtDate(g.utcEnd, lang)) + '</p>';
+    html += '<p class="sec-rule-meta">' + esc(t('security.sourceLabel')) + ': ' +
+      '<a href="' + esc(fcdoUrl) + '" target="_blank" rel="noopener">' + esc(t('security.fcdo')) + '</a>' +
+      ' · ' + esc(t('security.sourceUpdated')) + ': ' + esc(latestOverallUpdated(data, iso, lang)) + '</p>';
+    if (part === 'theft') {
+      html += summaryLine(t, 'security.summaryCityTheft', {
+        ns: num(node.nationalScore), estimate: t('security.estimateNote'),
+        n: s, level: t('security.level.' + s)
+      });
+    } else {
+      html += summaryLine(t, 'security.summaryCityPart', {
+        ns: num(node.nationalScore), adj: t(adjusted ? 'security.adjusted' : 'security.notAdjusted'),
+        p: num(ev.protest), r: num(ev.riot), v: num(ev.violence), tot: num(ev.total),
+        n: s, level: t('security.level.' + s)
+      });
+    }
+    return html + '</div>';
+  }
+
   function renderCountryPanel(data, iso, t, lang) {
     var country = data.countries && data.countries[iso];
     if (!country) return '';
@@ -178,22 +352,32 @@
       unrest: country.indicators.unrest.score,
       theft: country.indicators.theft.score
     };
+    var overallSummary = '<div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
+      badge(country.overall.score, t) + flags(t, country, false) + '</div>';
+    var rows = scoreRows(parts, t, function (key) {
+      return countryPartDetail(data, iso, key, t, lang);
+    });
     return '<section class="section security-panel" data-security-country="' + esc(iso) + '">' +
       '<div class="section-head"><h2>' + esc(t('security.title')) + ' · ' + esc(locName(country, lang)) + '</h2>' +
       '<span class="sec-hint">' + esc(t('security.subtitle')) + '</span></div>' +
-      '<div class="panel"><div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
-      badge(country.overall.score, t) + flags(t, country, false) + '</div>' +
-      scoreRows(parts, t) + sourceLinks(data, country, t, lang) + '</div></section>';
+      '<div class="panel">' +
+      detailBox(overallSummary, countryOverallDetail(data, iso, t, lang), 'sec-overall-box') +
+      rows + sourceLinks(data, country, t, lang) + '</div></section>';
   }
-  function renderCityPanel(data, key, t) {
+  function renderCityPanel(data, key, t, lang) {
+    lang = lang || 'en';
     var city = data.cities && data.cities[key];
     if (!city) return '';
     var parts = { terrorism: city.terrorism.score, unrest: city.unrest.score, theft: city.theft.score };
+    var overallSummary = '<div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
+      badge(city.overall.score, t) + flags(t, city, true) + '</div>';
+    var rows = scoreRows(parts, t, function (part) {
+      return cityPartDetail(data, key, part, t, lang);
+    });
     return '<div class="city-security" data-security-city="' + esc(key) + '">' +
       '<div class="sec-city-head">' + esc(t('security.citySafety')) + '</div>' +
-      '<div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
-      badge(city.overall.score, t) + flags(t, city, true) + '</div>' +
-      scoreRows(parts, t) + '</div>';
+      detailBox(overallSummary, cityOverallDetail(data, key, t, lang), 'sec-overall-box') +
+      rows + '</div>';
   }
   /* security-ui:pure:end */
 
@@ -230,7 +414,7 @@
         else summary.insertAdjacentHTML('beforeend', icons);
         summary.insertAdjacentHTML('beforeend', walletTag(city, tr));
       }
-      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr));
+      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr, lang()));
     });
   }
 
@@ -251,6 +435,8 @@
     sourceLinks: sourceLinks, scoreRows: scoreRows, flags: flags, badge: badge,
     cityListIcons: cityListIcons, walletTag: walletTag,
     countrySlug: countrySlug, sourceWebUrl: sourceWebUrl, licenceWebUrl: licenceWebUrl,
+    countryOverallDetail: countryOverallDetail, countryPartDetail: countryPartDetail,
+    cityOverallDetail: cityOverallDetail, cityPartDetail: cityPartDetail,
     ISO_BY_SITE: ISO_BY_SITE, KEYS: KEYS
   };
 })(window);
