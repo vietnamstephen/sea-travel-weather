@@ -330,7 +330,7 @@
       ],
       airlines: [
         { code: 'PR', name: L('菲律宾航空', 'Philippine Airlines', 'Philippine Airlines', 'ฟิลิปปินส์แอร์ไลน์', 'Philippine Airlines'), url: 'https://www.philippineairlines.com/' },
-        { code: '5J', name: L('宿务太平洋航空', 'Cebu Pacific', 'Cebu Pacific', 'เซบูแปซิฟิก', 'Cebu Pacific'), url: 'https://www.cebupacificair.com/' },
+        { code: '5J', name: L('宿务太平洋航空', 'Cebu Pacific', 'Cebu Pacific', 'เซบูแปซิฟิก', 'Cebu Pacific'), url: 'https://www.cebupacificair.com/en/' },
         { code: 'Z2', name: L('菲律宾亚洲航空', 'Philippines AirAsia', 'Philippines AirAsia', 'แอร์เอเชียฟิลิปปินส์', 'Philippines AirAsia'), url: 'https://www.airasia.com/' }
       ]
     }

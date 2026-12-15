@@ -27,6 +27,7 @@ const ZH = loadI18n('js/i18n-zh.js');
 const LANGS = ['zh', 'en', 'vi', 'th', 'id'];
 const DATA = JSON.parse(read('data/security.json'));
 const MENTIONS = JSON.parse(read('data/theft-mentions.json'));
+const CANADA = JSON.parse(read('data/canada-live.json'));
 const t = (k) => FULL.t(k, 'en');
 
 test('all security i18n keys exist in five languages and in the zh-only pack', () => {
@@ -502,4 +503,97 @@ test('rendered notice and evidence hrefs stay human-facing in every language', (
       F.renderCityPanel(DATA, 'ID:bali', tr, lang, MENTIONS);
     for (const re of banned) assert.doesNotMatch(html, re, `${lang} leaked ${re}`);
   }
+});
+
+/* ---- YETU-LINK-01 WB5: licence names, Canada live text, news links ---- */
+
+test('licence display names are human-facing and keep the verbatim attributions', () => {
+  for (const key of ['security.lic.fcdo', 'security.lic.usState',
+    'security.lic.canada', 'security.lic.gdelt']) {
+    for (const lang of LANGS) {
+      assert.doesNotMatch(FULL.t(key, lang), /Content API|RSS|open data/i, `${key}/${lang}`);
+    }
+  }
+  assert.match(FULL.t('security.lic.fcdo', 'zh'), /英国外交部旅行建议（OGL v3\.0）/);
+  assert.match(FULL.t('security.lic.fcdo', 'en'), /UK Foreign Office travel advice \(OGL v3\.0\)/);
+  assert.match(FULL.t('security.lic.usState', 'zh'), /美国国务院旅行建议（公有领域）/);
+  assert.match(FULL.t('security.lic.usState', 'en'), /US Department of State travel advisories \(public domain\)/);
+  assert.match(FULL.t('security.lic.canada', 'zh'), /加拿大政府旅行建议（开放政府许可－加拿大）/);
+  assert.match(FULL.t('security.lic.canada', 'en'), /Government of Canada travel advice \(Open Government Licence – Canada\)/);
+  assert.match(FULL.t('security.lic.gdelt', 'zh'), /GDELT 项目/);
+  assert.match(FULL.t('security.lic.gdelt', 'en'), /GDELT Project/);
+  assert.match(FULL.t('security.lic.fcdo', 'en'),
+    /Contains public sector information licensed under the Open Government Licence v3\.0/);
+  assert.match(FULL.t('security.lic.canada', 'en'),
+    /Contains information licensed under the Open Government Licence – Canada\./);
+  assert.match(FULL.t('security.canadaNoMention', 'en'),
+    /This source does not mention this item separately/);
+  assert.match(FULL.t('security.newsReportsNote', 'en'),
+    /News reports, not an official conclusion/);
+});
+
+test('US original sentences are never quoted in any expanded detail', () => {
+  const usRaws = new Set();
+  const add = (s) => {
+    if (s && s.id === 'usState' && s.raw && String(s.raw).length >= 8) usRaws.add(String(s.raw));
+  };
+  for (const c of Object.values(DATA.countries)) {
+    ((c.overall && c.overall.sources) || []).forEach(add);
+    for (const ind of Object.values(c.indicators || {})) (ind.sources || []).forEach(add);
+  }
+  assert.ok(usRaws.size > 0, 'fixture must contain US raw sentences');
+  for (const lang of LANGS) {
+    const tr = (k) => FULL.t(k, lang);
+    const html = F.renderCountryPanel(DATA, 'VN', tr, lang, CANADA) +
+      F.renderCityPanel(DATA, 'VN:hanoi', tr, lang, MENTIONS, CANADA);
+    for (const raw of usRaws) {
+      assert.ok(!html.includes('<q class="sec-original">' + F.esc(raw) + '</q>'),
+        `${lang} leaked US original: ${raw}`);
+    }
+    assert.match(html, /travel\.state\.gov\/content\/travel\/en\/traveladvisories/,
+      'the US link itself is still rendered');
+  }
+});
+
+test('Canada details use live excerpts, lastUpdated and a fallback note', () => {
+  const live = CANADA.countries.TH.excerpts.unrest;
+  const stale = DATA.countries.TH.indicators.unrest.sources.find((s) => s.id === 'canada').raw;
+  const html = F.renderCountryPanel(DATA, 'TH', t, 'en', CANADA);
+  assert.ok(html.includes(F.esc(live)), 'live excerpt rendered verbatim');
+  assert.ok(!html.includes('<q class="sec-original">' + F.esc(stale) + '</q>'),
+    'stale 2014 raw not quoted');
+  assert.ok(html.includes(CANADA.countries.TH.lastUpdated), 'page lastUpdated shown as small text');
+  assert.match(html, /class="sec-last-updated"/);
+  const nullLive = F.renderCountryPanel(DATA, 'VN', t, 'en', CANADA);
+  assert.ok(nullLive.includes(t('security.canadaNoMention')), 'null excerpt -> fallback note');
+  const noFile = F.renderCountryPanel(DATA, 'TH', t, 'en', null);
+  assert.ok(noFile.includes(t('security.canadaNoMention')), 'missing snapshot -> fallback note');
+  assert.ok(!noFile.includes(F.esc(live)));
+  assert.doesNotMatch(F.countryOverallDetail(DATA, 'VN', t, 'en', CANADA),
+    /<q class="sec-original">0<\/q>/, 'overall never quotes the raw level code');
+  assert.doesNotMatch(F.cityOverallDetail(DATA, 'VN:hanoi', t, 'en', CANADA),
+    /<q class="sec-original">0<\/q>/);
+});
+
+test('city news links hide ok===false, reject non-http and carry the disclaimer', () => {
+  const data = JSON.parse(JSON.stringify(DATA));
+  const key = 'VN:hanoi';
+  data.cities[key].newsLinks = {
+    terrorism: [
+      { url: 'https://news.example/a', stamp: '20261214T120000Z', sqlDate: '20261214', status: 200, ok: true },
+      { url: 'https://news.example/b', stamp: '20261213T120000Z', sqlDate: '20261213', status: 404, ok: false },
+      { url: 'javascript:alert(1)', stamp: '', sqlDate: '', status: 200, ok: true }
+    ],
+    unrest: []
+  };
+  const html = F.renderCityPanel(data, key, t, 'en', MENTIONS);
+  assert.match(html, /https:\/\/news\.example\/a/);
+  assert.doesNotMatch(html, /news\.example\/b/, 'ok===false hidden');
+  assert.doesNotMatch(html, /javascript:/);
+  assert.ok(html.includes(t('security.newsReportsNote')));
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(html, /target="_blank"/);
+  assert.equal((html.match(/class="sec-news-links"/g) || []).length, 1,
+    'no news block for unrest (empty) or theft');
+  assert.ok(SRC.includes("loadJson('data/canada-live.json')"), 'runtime loads the Canada snapshot');
 });

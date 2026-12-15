@@ -488,7 +488,7 @@ async function mapLimit(items, limit, fn) {
   return results;
 }
 
-function parseEventLine(line) {
+export function parseEventLine(line) {
   const f = String(line || '').split('\t');
   if (f.length < 10) return null;
   const code = f[26];
@@ -497,6 +497,7 @@ function parseEventLine(line) {
   const n = f.length;
   // GDELT 2.0 export (61 columns). ActionGeo_* are counted back from the end:
   // Type=n-10, FullName=n-9, CountryCode=n-8, Lat=n-5, Long=n-4.
+  // SOURCEURL is the last field on every line; keep it for news links.
   const geoType = Number(f[n - 10]);
   if (geoType !== 3 && geoType !== 4) return null; // exclude country(1)/state(2)/province(5) centroids
   const fullName = String(f[n - 9] || '').trim();
@@ -504,7 +505,10 @@ function parseEventLine(line) {
   const lat = Number(f[n - 5]);
   const lon = Number(f[n - 4]);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { code, category, sqlDate: f[1] || '', lat, lon, geoType, fullName, countryCode };
+  return {
+    code, category, sqlDate: f[1] || '', lat, lon, geoType, fullName, countryCode,
+    sourceUrl: String(f[n - 1] || '').trim()
+  };
 }
 
 async function processGdeltFile(stamp, cities, opts) {
@@ -536,11 +540,12 @@ async function processGdeltFile(stamp, cities, opts) {
     const ev = parseEventLine(line);
     if (!ev) continue;
     geoEvents.push({ stamp, code: ev.code, category: ev.category, sqlDate: ev.sqlDate,
-      geoType: ev.geoType, fullName: ev.fullName, countryCode: ev.countryCode, lat: ev.lat, lon: ev.lon });
+      geoType: ev.geoType, fullName: ev.fullName, countryCode: ev.countryCode,
+      lat: ev.lat, lon: ev.lon, sourceUrl: ev.sourceUrl });
     const m = matchCity(ev.lat, ev.lon, cities, opts.radiusKm);
     if (!m) continue;
     events.push({
-      stamp, code: ev.code, category: ev.category, sqlDate: ev.sqlDate,
+      stamp, code: ev.code, category: ev.category, sqlDate: ev.sqlDate, sourceUrl: ev.sourceUrl,
       cityKey: m.key, lat: ev.lat, lon: ev.lon, distanceKm: Number(m.distanceKm.toFixed(2))
     });
   }
@@ -736,6 +741,65 @@ export const FIPS_BY_ISO = {
 };
 export const ISO_BY_FIPS = Object.fromEntries(Object.entries(FIPS_BY_ISO).map(([iso, fips]) => [fips, iso]));
 
+/* Per-city news links taken from GDELT SOURCEURL. The builder emits candidate
+ * urls (status null, ok true); the link checker fills status/ok afterwards via
+ * applyNewsLinkChecks. ok === false means the check failed (non-200 or
+ * non-text/html) and the page hides the link. Sorted newest -> oldest, deduped
+ * by url, at most `limit` per section. violence -> terrorism, protest/riot ->
+ * unrest; theft has no news links. */
+export function buildNewsLinks(events, limit = 3) {
+  const cap = Number.isFinite(limit) && limit > 0 ? limit : 3;
+  const perCity = new Map();
+  for (const ev of events || []) {
+    if (!ev || !ev.cityKey) continue;
+    const url = String(ev.sourceUrl || '').trim();
+    if (!/^https?:\/\//i.test(url)) continue;
+    let part = null;
+    if (ev.category === 'violence') part = 'terrorism';
+    else if (ev.category === 'protest' || ev.category === 'riot') part = 'unrest';
+    if (!part) continue;
+    const bucket = perCity.get(ev.cityKey) || { terrorism: [], unrest: [] };
+    bucket[part].push({ url, stamp: ev.stamp || '', sqlDate: ev.sqlDate || '' });
+    perCity.set(ev.cityKey, bucket);
+  }
+  const out = {};
+  for (const [cityKey, bucket] of perCity) {
+    const pack = { terrorism: [], unrest: [] };
+    for (const part of ['terrorism', 'unrest']) {
+      const seen = new Set();
+      bucket[part]
+        .sort((a, b) => String(b.stamp).localeCompare(String(a.stamp)) ||
+          String(b.sqlDate).localeCompare(String(a.sqlDate)) || a.url.localeCompare(b.url))
+        .forEach((item) => {
+          if (seen.has(item.url) || pack[part].length >= cap) return;
+          seen.add(item.url);
+          pack[part].push({
+            url: item.url, stamp: item.stamp, sqlDate: item.sqlDate,
+            status: null, ok: true
+          });
+        });
+    }
+    out[cityKey] = pack;
+  }
+  return out;
+}
+
+/* Apply link-check results to emitted news links. Pure: no network. The pass
+ * gate is the same as scripts/check_links.mjs: final 200 AND text/html. */
+export function applyNewsLinkChecks(newsLinks, results) {
+  for (const pack of Object.values(newsLinks || {})) {
+    for (const part of ['terrorism', 'unrest']) {
+      for (const item of pack[part] || []) {
+        const r = results && results[item.url];
+        if (!r) continue;
+        item.status = Number(r.status) || 0;
+        item.ok = Number(r.status) === 200 && /text\/html/i.test(String(r.contentType || ''));
+      }
+    }
+  }
+  return newsLinks;
+}
+
 async function buildGdelt(siteCountries, opts) {
   const started = new Date();
   let reused = null;
@@ -777,6 +841,7 @@ async function buildGdelt(siteCountries, opts) {
       nationalCounts.set(iso, rec);
     }
   }
+  const newsLinks = buildNewsLinks(allEvents);
 
   const national = {};
   for (const c of COUNTRIES) {
@@ -802,7 +867,8 @@ async function buildGdelt(siteCountries, opts) {
       gdelt: {
         events: bucket,
         matchedEvents: bucket.total
-      }
+      },
+      newsLinks: newsLinks[c.key] || { terrorism: [], unrest: [] }
     };
   }
 
@@ -961,7 +1027,8 @@ export function assemble(national, gdelt, opts, siteCountries) {
       },
       sampleInsufficient,
       partial: !!(nc.overall && nc.overall.partial),
-      matchedEvents: c.gdelt.matchedEvents
+      matchedEvents: c.gdelt.matchedEvents,
+      newsLinks: c.newsLinks || { terrorism: [], unrest: [] }
     };
   }
 

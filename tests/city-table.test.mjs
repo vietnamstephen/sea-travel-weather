@@ -6,11 +6,13 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   score, theftTier, evidenceCell, countrySection, sourceStatusSection,
-  buildTable, ROOT, DEFAULT_OUT, TIER, NOT_NAMED
+  canadaCheckSection, canadaExpectedCode, buildTable,
+  ROOT, DEFAULT_OUT, TIER, NOT_NAMED, CANADA_SCORE
 } from '../scripts/build_city_table.mjs';
 
 const SECURITY = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/security.json'), 'utf8'));
 const MENTIONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/theft-mentions.json'), 'utf8'));
+const CANADA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/canada-live.json'), 'utf8'));
 
 test('score clamps to 1-5 and falls back to 1', () => {
   assert.equal(score(9), 5);
@@ -111,4 +113,32 @@ test('buildTable and countrySection tolerate missing mentions data', () => {
 test('default output lives under the user home reports directory', () => {
   assert.equal(DEFAULT_OUT, path.join(os.homedir(), 'WorkBuddy', 'reports', 'YETU-LINK-01', 'city-table.md'));
   assert.ok(path.isAbsolute(DEFAULT_OUT));
+});
+
+test('Canada audit section lists raw levels, mapped scores, live risk and consistency', () => {
+  assert.equal(CANADA_SCORE['0'], 1);
+  assert.equal(CANADA_SCORE['1'], 2);
+  assert.equal(CANADA_SCORE['2'], 4);
+  assert.equal(CANADA_SCORE['3'], 5);
+  assert.equal(canadaExpectedCode('Take normal security precautions'), '0');
+  assert.equal(canadaExpectedCode('Exercise a high degree of caution (with regional advisories)'), '1');
+  const md = canadaCheckSection(SECURITY, MENTIONS, CANADA);
+  assert.match(md, /## 加拿大来源核对/);
+  assert.match(md, /2026-12-15 抓取的 travel\.gc\.ca 现行页面/);
+  assert.match(md, /\| 国家 \| 等级代码 \(raw\) \| 映射分数 \| 现行页面风险等级 \| 页面 Last updated \| 是否一致 \|/);
+  assert.match(md, /19 October 2026 10:37 ET/);
+  assert.match(md, /09 December 2026 12:59 ET/);
+  assert.match(md, /恐袭加分依据核对（只报告，不改算法）/);
+  assert.match(md, /城市点名句（加拿大，人工\/会话外核对）/);
+  assert.match(md, /PH:manila：Pickpocketing and armed robberies are frequent/);
+  assert.match(md, /PH:cebu：Pickpocketing and armed robberies are frequent/);
+  assert.match(md, /ID:bali：Petty crime, such as pickpocketing and purse snatching/);
+  assert.doesNotMatch(md, /https?:\/\//, 'audit section adds no links and never goes online');
+});
+
+test('buildTable includes the Canada audit even when the live snapshot is missing', () => {
+  const md = buildTable(SECURITY, MENTIONS, null);
+  assert.match(md, /## 加拿大来源核对/);
+  assert.match(md, /无法判定/);
+  assert.match(md, /人工\/会话外核对结果/);
 });

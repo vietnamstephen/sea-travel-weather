@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {
-  collectExternalLinks, isHtmlPass, dedupeLinks, anchorOf, failureReason,
-  isNetworkError, classifyFailure, summarizeReport, attemptTrace, mapLimit, renderReport
+  collectExternalLinks, collectNewsLinks, categoryOf, isHtmlPass, dedupeLinks,
+  anchorOf, failureReason, isNetworkError, classifyFailure, summarizeReport,
+  attemptTrace, mapLimit, renderReport
 } from '../scripts/check_links.mjs';
 
 const ROOT = new URL('..', import.meta.url);
@@ -220,4 +221,42 @@ test('check_links: mapLimit caps in-flight work at 4 and preserves input order',
   });
   assert.deepEqual(out, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
   assert.equal(max, 4);
+});
+
+test('check_links collects city news links with city and subsection provenance', () => {
+  const security = {
+    cities: {
+      'VN:hanoi': {
+        newsLinks: {
+          terrorism: [
+            { url: 'https://news.example/a', ok: true },
+            { url: 'javascript:alert(1)', ok: true }
+          ],
+          unrest: [{ url: 'http://news.example/p', ok: false }]
+        }
+      }
+    }
+  };
+  const rows = collectNewsLinks(security);
+  assert.equal(rows.length, 2, 'non-http news link skipped');
+  assert.equal(rows[0].page, '新闻链接/terrorism');
+  assert.equal(rows[0].lang, 'VN:hanoi');
+  assert.equal(rows[0].linkKind, 'news');
+  assert.equal(rows[1].page, '新闻链接/unrest');
+  const deduped = dedupeLinks(rows);
+  assert.ok(deduped.some((r) => r.where.includes('新闻链接/terrorism [VN:hanoi]')));
+  assert.equal(collectNewsLinks(null).length, 0);
+});
+
+test('check_links domain categories name the real publisher, not an airport or airline', () => {
+  assert.equal(categoryOf('https://www.dephub.go.id/post/something'), '印度尼西亚交通部');
+  assert.equal(categoryOf('https://www.met.gov.my/en/news'), '马来西亚气象局');
+  assert.equal(categoryOf('https://www.openstreetmap.org/copyright'), 'OpenStreetMap 版权页');
+  assert.equal(categoryOf('https://example.com/'), '');
+  const md = renderReport([
+    { href: 'https://www.met.gov.my/x', pass: false, status: 404,
+      first: { status: 404, contentType: 'text/html' }, where: ['新闻链接/unrest [MY:kl]'] }
+  ], []);
+  assert.match(md, /\| 马来西亚气象局 \|/);
+  assert.match(md, /## 链接类别（按域名判断）/);
 });

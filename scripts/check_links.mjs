@@ -34,6 +34,43 @@ export function isHtmlPass(status, contentType) {
   return Number(status) === 200 && /text\/html/i.test(String(contentType || ''));
 }
 
+/** Pull GDELT news links out of each city's newsLinks in data/security.json.
+ * The provenance label records that these are news links and which city and
+ * subsection they belong to. Only http(s) targets are kept. */
+export function collectNewsLinks(security) {
+  const out = [];
+  const cities = (security && security.cities) || {};
+  for (const [cityKey, city] of Object.entries(cities)) {
+    const lists = (city && city.newsLinks) || {};
+    for (const part of ['terrorism', 'unrest']) {
+      for (const link of lists[part] || []) {
+        const href = String((link && link.url) || '');
+        if (!/^https?:\/\//i.test(href)) continue;
+        out.push({
+          href,
+          page: '新闻链接/' + part,
+          lang: cityKey,
+          text: 'News reports, not an official conclusion',
+          linkKind: 'news',
+          cityKey,
+          part,
+          expectedOk: link && link.ok
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Domain-based category for failed links. Do not guess airports or airlines. */
+export function categoryOf(href) {
+  const s = String(href || '').toLowerCase();
+  if (s.includes('dephub.go.id')) return '印度尼西亚交通部';
+  if (s.includes('met.gov.my')) return '马来西亚气象局';
+  if (s.includes('openstreetmap.org/copyright')) return 'OpenStreetMap 版权页';
+  return '';
+}
+
 /** Collapse occurrences by href, keeping a sorted list of where it appeared. */
 export function dedupeLinks(entries) {
   const byHref = new Map();
@@ -306,13 +343,23 @@ export function renderReport(results, anchorResults) {
   if (!failures.length) {
     lines.push('None.');
   } else {
-    lines.push('| Link | Category | Reason | Where |');
-    lines.push('| --- | --- | --- | --- |');
+    lines.push('| Link | Failure category | Domain category | Reason | Where |');
+    lines.push('| --- | --- | --- | --- | --- |');
     for (const r of failures) {
-      lines.push('| ' + [mdCell(r.href), mdCell(classifyFailure(r)), mdCell(failureReason(r)),
+      lines.push('| ' + [mdCell(r.href), mdCell(classifyFailure(r)),
+        mdCell(categoryOf(r.href) || '—'), mdCell(failureReason(r)),
         mdCell((r.where || []).join(', '))].join(' | ') + ' |');
     }
   }
+  lines.push('');
+  lines.push('## 链接类别（按域名判断）');
+  lines.push('失败链接的「来源类别」按域名判断，不从城市或航空公司推断。');
+  lines.push('');
+  lines.push('| 域名 | 类别 |');
+  lines.push('| --- | --- |');
+  lines.push('| dephub.go.id | 印度尼西亚交通部 |');
+  lines.push('| met.gov.my | 马来西亚气象局 |');
+  lines.push('| openstreetmap.org/copyright | OpenStreetMap 版权页 |');
   lines.push('');
   lines.push('## 机器人拦截（需人工在真实浏览器核对）');
   lines.push('These links still return HTTP 403 after the Node retry **and** the Playwright real-browser retest. ' +
@@ -369,7 +416,12 @@ async function main() {
   try {
     browser = await playwright.chromium.launch({ headless: true });
     const { collected, anchors } = await collectPageLinks(browser, base);
-    const unique = dedupeLinks(collected);
+    let newsLinks = [];
+    try {
+      newsLinks = collectNewsLinks(
+        JSON.parse(fs.readFileSync(path.join(ROOT, 'data/security.json'), 'utf8')));
+    } catch { newsLinks = []; } // missing/broken snapshot: check page links only
+    const unique = dedupeLinks(collected.concat(newsLinks));
 
     const anchorResults = await verifyAnchors(browser, anchors);
     const anchorByHref = new Map(anchorResults.map((r) => [r.href, r]));

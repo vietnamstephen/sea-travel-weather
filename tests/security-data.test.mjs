@@ -243,3 +243,52 @@ test('partial marking survives aggregation and is present in the snapshot', () =
   }
   for (const city of Object.values(DATA.cities)) assert.equal(typeof city.partial, 'boolean');
 });
+
+test('GDELT event parsing keeps SOURCEURL as sourceUrl on matched events', () => {
+  const f = new Array(61).fill('');
+  f[1] = '20261214120000';
+  f[26] = '180'; // violence
+  f[51] = '3'; // ActionGeo_Type city
+  f[52] = 'Hanoi';
+  f[53] = 'VM';
+  f[56] = '21.03';
+  f[57] = '105.85';
+  f[60] = 'https://news.example/story'; // SOURCEURL = last field
+  const ev = sec.parseEventLine(f.join('\t'));
+  assert.equal(ev.category, 'violence');
+  assert.equal(ev.sqlDate, '20261214120000');
+  assert.equal(ev.sourceUrl, 'https://news.example/story');
+});
+
+test('buildNewsLinks splits sections, dedupes, caps at 3 and applies check results', () => {
+  const ev = (category, stamp, url) => ({
+    cityKey: 'VN:hanoi', category, stamp, sqlDate: stamp.slice(0, 8), sourceUrl: url
+  });
+  const links = sec.buildNewsLinks([
+    ev('violence', '20261214T120000Z', 'https://news.example/a'),
+    ev('violence', '20261213T120000Z', 'https://news.example/a'), // duplicate url
+    ev('violence', '20261212T120000Z', 'https://news.example/b'),
+    ev('violence', '20261211T120000Z', 'https://news.example/c'),
+    ev('violence', '20261210T120000Z', 'https://news.example/d'), // 4th distinct -> dropped
+    ev('protest', '20261214T090000Z', 'https://news.example/p'),
+    ev('riot', '20261212T090000Z', 'https://news.example/r'),
+    ev('violence', '20261214T120000Z', 'javascript:alert(1)') // non-http skipped
+  ]);
+  const pack = links['VN:hanoi'];
+  assert.deepEqual(pack.terrorism.map((x) => x.url), [
+    'https://news.example/a', 'https://news.example/b', 'https://news.example/c'
+  ]);
+  assert.deepEqual(pack.unrest.map((x) => x.url), [
+    'https://news.example/p', 'https://news.example/r'
+  ]);
+  assert.equal(pack.terrorism[0].status, null);
+  assert.equal(pack.terrorism[0].ok, true);
+  sec.applyNewsLinkChecks(links, {
+    'https://news.example/a': { status: 404, contentType: 'text/html' },
+    'https://news.example/b': { status: 200, contentType: 'application/json' }
+  });
+  assert.equal(pack.terrorism[0].ok, false, 'non-200 means check failed');
+  assert.equal(pack.terrorism[0].status, 404);
+  assert.equal(pack.terrorism[1].ok, false, 'non-html means check failed');
+  assert.equal(pack.terrorism[2].ok, true, 'unchecked link stays visible');
+});

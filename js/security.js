@@ -77,6 +77,39 @@
   }
   function licenceWebUrl(id) { return LICENCE_URL[id] || ''; }
 
+  /* Government of Canada excerpts come from data/canada-live.json (display
+   * only, scoring unchanged). A null excerpt or a missing snapshot means the
+   * live page has no paragraph for this item; never fall back to the stale
+   * 2014 raw text or to level codes such as "0"/"1". */
+  function canadaExcerpt(canada, iso, section) {
+    var c = canada && canada.countries && canada.countries[iso];
+    var v = c && c.excerpts && c.excerpts[section];
+    return (typeof v === 'string' && v.trim()) ? v : null;
+  }
+  function canadaLastUpdated(canada, iso) {
+    var c = canada && canada.countries && canada.countries[iso];
+    return (c && c.lastUpdated) || '';
+  }
+  /* GDELT news links live in data/security.json under each city's newsLinks.
+   * ok === false means the link checker rejected it (non-200 or non-HTML);
+   * such links are hidden. Only http(s) targets are ever rendered. */
+  function newsLinkList(city, part, t, lang) {
+    var lists = (city && city.newsLinks) || {};
+    var items = (lists[part] || []).filter(function (n) {
+      if (!n || n.ok === false) return false;
+      return /^https?:\/\//i.test(String(n.url || ''));
+    }).slice(0, 3);
+    if (!items.length) return '';
+    var html = '<div class="sec-news-links"><div class="sec-news-note">' +
+      esc(t('security.newsReportsNote')) + '</div><ul>';
+    items.forEach(function (n) {
+      html += '<li><a href="' + esc(n.url) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(n.url) + '</a>' + (n.stamp ? ' <span class="sec-news-stamp">' +
+        esc(fmtDate(n.stamp, lang)) + '</span>' : '') + '</li>';
+    });
+    return html + '</ul></div>';
+  }
+
   function fmtDate(iso, lang) {
     if (!iso) return '—';
     var raw = String(iso);
@@ -267,6 +300,7 @@
     var list = opt.indicator
       ? (((country && country.indicators[opt.indicator]) || {}).sources || [])
       : ((country && country.overall && country.overall.sources) || []);
+    var canada = opt.canada || null;
     var wanted = { fcdo: 1, usState: 1, canada: 1 };
     var html = '<ul class="sec-source-detail">';
     list.forEach(function (s) {
@@ -280,7 +314,25 @@
         html += ' <span class="sec-detail-score">' + esc(t('security.level.' + scoreOf(s.score))) +
           ' (' + scoreOf(s.score) + ')</span>';
       }
-      if (s.raw) html += ' <q class="sec-original">' + esc(s.raw) + '</q>';
+      /* The US original sentence is intentionally never quoted. Canada uses
+       * the live-page excerpt (or an explicit note), never the stale 2014 raw
+       * text / level code. FCDO keeps its verbatim quotation. */
+      if (s.id === 'usState') {
+        // no verbatim quote
+      } else if (s.id === 'canada') {
+        if (opt.section && KEYS.indexOf(opt.section) !== -1) {
+          var ex = canadaExcerpt(canada, iso, opt.section);
+          if (ex) {
+            html += ' <q class="sec-original">' + esc(ex) + '</q>';
+            var updatedLive = canadaLastUpdated(canada, iso);
+            if (updatedLive) html += ' <small class="sec-last-updated">' + esc(updatedLive) + '</small>';
+          } else {
+            html += ' <span class="sec-no-mention">' + esc(t('security.canadaNoMention')) + '</span>';
+          }
+        }
+      } else if (s.raw) {
+        html += ' <q class="sec-original">' + esc(s.raw) + '</q>';
+      }
       html += ' · ' + esc(t('security.sourceUpdated')) + ': ' +
         esc(sourceUpdated(s, data, iso, lang)) + '</li>';
     });
@@ -392,12 +444,12 @@
     return false;
   }
 
-  function countryOverallDetail(data, iso, t, lang) {
+  function countryOverallDetail(data, iso, t, lang, canada) {
     var o = data.countries[iso].overall;
     var s = scoreOf(o.score);
     var html = '<div class="sec-detail"><div class="sec-detail-title">' +
       esc(t('security.overall')) + ' · ' + esc(t('security.level.' + s)) + '</div>';
-    html += officialSourceList(data, iso, t, lang, {});
+    html += officialSourceList(data, iso, t, lang, { canada: canada });
     html += '<p class="sec-rule">' + esc(t('security.overallRule')) + '</p>';
     html += '<p class="sec-rule-meta">' + esc(t('security.used')) + ': ' + num(o.used) + ' / ' + num(o.total) +
       (o.partial ? ' · ' + esc(t('security.partial')) : '') + '</p>';
@@ -408,12 +460,14 @@
     return html + '</div>';
   }
 
-  function countryPartDetail(data, iso, key, t, lang) {
+  function countryPartDetail(data, iso, key, t, lang, canada) {
     var ind = data.countries[iso].indicators[key];
     var s = scoreOf(ind.score);
     var html = '<div class="sec-detail"><div class="sec-detail-title">' +
       esc(t('security.' + key)) + ' · ' + esc(t('security.level.' + s)) + '</div>';
-    html += officialSourceList(data, iso, t, lang, { indicator: key, section: key, quote: true });
+    html += officialSourceList(data, iso, t, lang, {
+      indicator: key, section: key, quote: true, canada: canada
+    });
     if (key === 'terrorism') {
       html += '<p class="sec-rule">' + esc(t('security.terrorRule')) + '</p>';
       html += '<p class="sec-rule-meta">' + esc(t('security.tier')) + ': ' + esc(num(ind.tier)) +
@@ -428,7 +482,7 @@
     return html + '</div>';
   }
 
-  function cityOverallDetail(data, key, t, lang) {
+  function cityOverallDetail(data, key, t, lang, canada) {
     var city = data.cities[key];
     var o = city.overall;
     var comp = o.components || {};
@@ -443,7 +497,7 @@
       }).join(' · ') + '</p>';
     html += '<p class="sec-rule-meta">' + esc(t('security.nationalBase')) + ': ' + num(o.nationalBase) +
       ' · ' + esc(t('security.gdeltCorrection')) + ': ' + corrText + '</p>';
-    html += officialSourceList(data, city.country, t, lang, {});
+    html += officialSourceList(data, city.country, t, lang, { canada: canada });
     html += summaryLine(t, 'security.summaryCityOverall', {
       base: num(o.nationalBase), corr: corrText, n: s, level: t('security.level.' + s)
     });
@@ -492,6 +546,7 @@
         n: s, level: t('security.level.' + s)
       });
     } else {
+      html += newsLinkList(city, part, t, lang);
       html += summaryLine(t, 'security.summaryCityPart', {
         ns: num(node.nationalScore), adj: t(adjusted ? 'security.adjusted' : 'security.notAdjusted'),
         p: num(ev.protest), r: num(ev.riot), v: num(ev.violence), tot: num(ev.total),
@@ -501,7 +556,7 @@
     return html + '</div>';
   }
 
-  function renderCountryPanel(data, iso, t, lang) {
+  function renderCountryPanel(data, iso, t, lang, canada) {
     var country = data.countries && data.countries[iso];
     if (!country) return '';
     var parts = {
@@ -512,16 +567,16 @@
     var overallSummary = '<div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
       badge(country.overall.score, t) + flags(t, country, false) + '</div>';
     var rows = scoreRows(parts, t, function (key) {
-      return countryPartDetail(data, iso, key, t, lang);
+      return countryPartDetail(data, iso, key, t, lang, canada);
     });
     return '<section class="section security-panel" data-security-country="' + esc(iso) + '">' +
       '<div class="section-head"><h2>' + esc(t('security.title')) + ' · ' + esc(locName(country, lang)) + '</h2>' +
       '<span class="sec-hint">' + esc(t('security.subtitle')) + '</span></div>' +
       '<div class="panel">' +
-      detailBox(overallSummary, countryOverallDetail(data, iso, t, lang), 'sec-overall-box') +
+      detailBox(overallSummary, countryOverallDetail(data, iso, t, lang, canada), 'sec-overall-box') +
       rows + sourceLinks(data, country, t, lang) + '</div></section>';
   }
-  function renderCityPanel(data, key, t, lang, theft) {
+  function renderCityPanel(data, key, t, lang, theft, canada) {
     lang = lang || 'en';
     var city = data.cities && data.cities[key];
     if (!city) return '';
@@ -535,13 +590,14 @@
     return '<div class="city-security" data-security-city="' + esc(key) + '">' +
       '<div class="sec-city-head">' + esc(t('security.citySafety')) + '</div>' +
       mainConcernLine(city, t, theft, key) +
-      detailBox(overallSummary, cityOverallDetail(data, key, t, lang), 'sec-overall-box') +
+      detailBox(overallSummary, cityOverallDetail(data, key, t, lang, canada), 'sec-overall-box') +
       rows + '</div>';
   }
   /* security-ui:pure:end */
 
   var DATA = null;
   var THEFT = null;
+  var CANADA = null;
   function lang() {
     return (root.SEA_APP && root.SEA_APP.lang) ||
       (document.documentElement && document.documentElement.getAttribute('lang')) || 'zh';
@@ -561,7 +617,7 @@
     var country = DATA.countries && DATA.countries[iso];
     if (country) {
       var box = document.createElement('div');
-      box.innerHTML = renderCountryPanel(DATA, iso, tr, lang());
+      box.innerHTML = renderCountryPanel(DATA, iso, tr, lang(), CANADA);
       if (box.firstChild) main.appendChild(box.firstChild);
     }
     // One country-level notice, at the very top of the main area, before the city list.
@@ -583,7 +639,7 @@
         else summary.insertAdjacentHTML('beforeend', icons);
         summary.insertAdjacentHTML('beforeend', walletTag(key, city, tr, THEFT));
       }
-      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr, lang(), THEFT));
+      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr, lang(), THEFT, CANADA));
     });
     // Weather badge belongs to app.js; only prefix it once (data-attribute marker).
     Array.prototype.forEach.call(main.querySelectorAll('.city-row summary .badge'), function (b) {
@@ -611,14 +667,18 @@
       .catch(function () { return null; });
   }
   function load() {
-    Promise.all([loadJson('data/security.json'), loadJson('data/theft-mentions.json')])
-      .then(function (res) {
-        if (res[0] && res[0].meta && res[0].countries) {
-          DATA = res[0];
-          THEFT = res[1]; // null on failure: page still renders, no tags / notice
-          inject();
-        }
-      });
+    Promise.all([
+      loadJson('data/security.json'),
+      loadJson('data/theft-mentions.json'),
+      loadJson('data/canada-live.json')
+    ]).then(function (res) {
+      if (res[0] && res[0].meta && res[0].countries) {
+        DATA = res[0];
+        THEFT = res[1]; // null on failure: page still renders, no tags / notice
+        CANADA = res[2]; // null on failure: no Canada original sentences
+        inject();
+      }
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
