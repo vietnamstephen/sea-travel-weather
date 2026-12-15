@@ -133,6 +133,23 @@ test('pure function leaves its inputs alone and running twice is idempotent', ()
   const twice = refreshCanadaTerrorFlags(once, CANADA);
   assert.equal(JSON.stringify(input), before, 'input security not mutated');
   assert.deepEqual(twice, once, 'second pass produces identical data');
-  // The committed snapshot is already fully refreshed.
-  assert.deepEqual(refreshCanadaTerrorFlags(COMMITTED, CANADA), COMMITTED);
+  // On the committed snapshot every Canada-owned field is already current.
+  // overall.score is deliberately excluded: this script recomputes the
+  // pre-floor city score by spec, while the later floor rule raises it.
+  const rerun = refreshCanadaTerrorFlags(COMMITTED, CANADA);
+  for (const c of Object.values(COMMITTED.countries)) {
+    const ind = rerun.countries[c.iso].indicators.terrorism;
+    assert.equal(ind.score, c.indicators.terrorism.score, c.iso + ' national terror score');
+    assert.equal(ind.caMention, c.indicators.terrorism.caMention, c.iso + ' caMention');
+  }
+  for (const [key, city] of Object.entries(COMMITTED.cities)) {
+    const again = rerun.cities[key];
+    assert.equal(again.terrorism.score, city.terrorism.score, key + ' city terror score');
+    assert.equal(again.terrorism.nationalScore, city.terrorism.nationalScore, key + ' nationalScore');
+    assert.equal(again.overall.gdeltCorrection, city.overall.gdeltCorrection, key + ' gdeltCorrection');
+    assert.equal(again.overall.components.terrorism, city.overall.components.terrorism, key + ' component');
+    for (const f of ['floorApplied', 'preFloorScore', 'floorItem', 'floorMax']) {
+      assert.equal(again.overall[f], city.overall[f], key + ' ' + f + ' preserved');
+    }
+  }
 });
