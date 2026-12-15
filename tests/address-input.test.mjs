@@ -5,6 +5,10 @@ import vm from 'node:vm';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
+// Pin both URLs in tests so no assertion depends on the default constant in js/risk.js.
+const PLACEHOLDER_WORKER = 'https://shortlink.example.workers.dev';
+const REAL_WORKER = 'https://yetu-shortlink.vietnamstephen.workers.dev';
+
 // Load risk.js in a VM with a fully fake fetch — no network is ever used.
 function loadRisk(fetchImpl) {
   const ctx = {
@@ -28,7 +32,7 @@ function fakeFetch({ workerPayload = null, geoName = 'Hoan Kiem Lake' } = {}) {
   const fn = async (url) => {
     const u = String(url);
     calls.push(u);
-    if (u.includes('worker-re.test/expand')) {
+    if (u.includes('worker-re.test/expand') || u.includes(REAL_WORKER)) {
       if (workerPayload === 'fail') throw new Error('worker offline');
       if (workerPayload === 'status400') return jsonRes({ error: 'bad' }, false);
       return jsonRes(workerPayload);
@@ -57,7 +61,7 @@ function loadI18n(file) {
 test('newline-separated share text geocodes only the place name', async () => {
   const ff = fakeFetch();
   const R = loadRisk(ff);
-  const r = await R.resolveLocation('Hoan Kiem Lake\nhttps://maps.app.goo.gl/AbCdEf123', 'en');
+  const r = await R.resolveLocation('Hoan Kiem Lake\nhttps://maps.app.goo.gl/AbCdEf123', 'en', { workerUrl: PLACEHOLDER_WORKER });
   assert.equal(r.lat, 21.0285);
   assert.equal(r.lon, 105.8542);
   assert.equal(r.method, 'geocoder');
@@ -70,7 +74,7 @@ test('newline-separated share text geocodes only the place name', async () => {
 test('space-separated share text (old goo.gl/maps form) drops the link', async () => {
   const ff = fakeFetch({ geoName: 'Marina Bay Sands' });
   const R = loadRisk(ff);
-  const r = await R.resolveLocation('Marina Bay Sands https://goo.gl/maps/XYZ789', 'en');
+  const r = await R.resolveLocation('Marina Bay Sands https://goo.gl/maps/XYZ789', 'en', { workerUrl: PLACEHOLDER_WORKER });
   assert.equal(r.method, 'geocoder');
   assert.ok(ff.calls.some((u) => u.includes('name=Marina%20Bay%20Sands')));
   assert.ok(!ff.calls.some((u) => u.includes('goo.gl/maps')));
@@ -79,7 +83,7 @@ test('space-separated share text (old goo.gl/maps form) drops the link', async (
 // 2. Only a short link, no place name, Worker disabled -> friendly error, no throw.
 test('short link alone returns the shortlink error without throwing', async () => {
   const R = loadRisk(fakeFetch());
-  const r = await R.resolveLocation('https://maps.app.goo.gl/OnlyLink123', 'en');
+  const r = await R.resolveLocation('https://maps.app.goo.gl/OnlyLink123', 'en', { workerUrl: PLACEHOLDER_WORKER });
   assert.equal(r.error, 'shortlink');
 });
 
@@ -121,6 +125,28 @@ test('Worker expands a short link and supplies coordinates', async () => {
   assert.equal(r.method, 'worker');
   assert.ok(ff.calls.some((u) =>
     u.includes('url=https%3A%2F%2Fmaps.app.goo.gl%2FAbCd')), 'short link passed to Worker as ?url=');
+  assert.equal(ff.calls.filter((u) => u.includes('geocoding-api')).length, 0, 'coords need no geocoding');
+});
+
+// Real deployed Worker address + mock fetch: the front end calls the Worker
+// (no network) and uses the expanded coordinates it returns.
+test('real Worker URL is called and its expanded result is used', async () => {
+  const ff = fakeFetch({
+    workerPayload: {
+      url: 'https://www.google.com/maps/place/Hoan+Kiem+Lake/@21.0285,105.8542,17z',
+      lat: 21.0285, lon: 105.8542, place: 'Hoan Kiem Lake'
+    }
+  });
+  const R = loadRisk(ff);
+  const r = await R.resolveLocation('https://maps.app.goo.gl/RealLink123', 'en', {
+    workerUrl: REAL_WORKER
+  });
+  assert.equal(r.method, 'worker');
+  assert.equal(r.lat, 21.0285);
+  assert.equal(r.lon, 105.8542);
+  assert.ok(ff.calls.some((u) => u.startsWith(REAL_WORKER + '?url=')), 'real Worker URL must be called');
+  assert.ok(ff.calls.some((u) =>
+    u.includes('url=https%3A%2F%2Fmaps.app.goo.gl%2FRealLink123')), 'short link passed to Worker as ?url=');
   assert.equal(ff.calls.filter((u) => u.includes('geocoding-api')).length, 0, 'coords need no geocoding');
 });
 

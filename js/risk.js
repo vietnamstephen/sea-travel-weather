@@ -17,7 +17,7 @@
    * PLACEHOLDER: replace with the deployed Worker URL (see workers/shortlink/).
    * An empty value or this placeholder disables the Worker call entirely —
    * the front end then falls back to the place name in the share text. */
-  var SHORTLINK_WORKER = 'https://shortlink.example.workers.dev';
+  var SHORTLINK_WORKER = 'https://yetu-shortlink.vietnamstephen.workers.dev';
   var SHORTLINK_TIMEOUT_MS = 3000;
 
   function esc(s) {
