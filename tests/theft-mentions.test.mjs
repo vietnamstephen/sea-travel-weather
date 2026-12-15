@@ -137,6 +137,59 @@ test('buildMentions reads the Canada public page without inventing an anchor', (
   assert.equal(out.sourceStatus.MY.canada.lastUpdated, 'March 3, 2026');
 });
 
+test('Canada: a Bali hit from a list is confined to that single list item', () => {
+  const html = '<ul>' +
+    '<li>Avoid showing signs of affluence and keep your personal belongings secure at all times.</li>' +
+    '<li>Ensure that your belongings are secure, especially in Bali and other tourist areas.</li>' +
+    '</ul>';
+  const recs = extractCanadaSentences(html);
+  const bali = recs.find((r) => r.sentence.includes('Bali'));
+  assert.ok(bali, 'a Bali sentence must be emitted');
+  assert.equal(
+    bali.sentence,
+    'Ensure that your belongings are secure, especially in Bali and other tourist areas.'
+  );
+  assert.ok(html.includes(bali.sentence), 'the sentence is verbatim in the page');
+});
+
+test('Canada: list items without terminal punctuation are separate sentences', () => {
+  const html = '<ul><li>Keep valuables out of sight</li><li>Ensure bags are zipped</li>' +
+    '<li>Avoid displays of wealth</li></ul>';
+  assert.deepEqual(extractCanadaSentences(html).map((r) => r.sentence), [
+    'Keep valuables out of sight',
+    'Ensure bags are zipped',
+    'Avoid displays of wealth'
+  ]);
+});
+
+test('extractLastUpdated keeps only the timestamp through the timezone', () => {
+  const html = '<div><p>Last updated: 19 October 2026 10:37 ET On this page Risk level ' +
+    'Avoid showing signs of affluence</p></div>';
+  assert.equal(extractLastUpdated(html), '19 October 2026 10:37 ET');
+});
+
+test('a sentence longer than 400 characters is dropped as naming evidence', () => {
+  const longSentence = 'There are frequent reports of pickpocketing and bag snatching in Bali. ' +
+    'x'.repeat(420);
+  const body = '<h2 id="crime">Crime</h2><p>' + longSentence + '</p>';
+  assert.equal(extractFcdoSentences([{ slug: 'safety-and-security', body }]).length, 0,
+    'overlong sentence is not emitted');
+  assert.equal(build('ID', fcdoFetch(body)).cities['ID:bali'], undefined,
+    'overlong sentence must not name a city');
+});
+
+test('FCDO list items become individual sentences', () => {
+  const body = '<h2 id="crime">Crime</h2><ul>' +
+    '<li>Pickpocketing is common in tourist areas.</li>' +
+    '<li>Bag snatching occurs in Bali.</li></ul>';
+  const recs = extractFcdoSentences([{ slug: 'safety-and-security', body }]);
+  assert.deepEqual(recs.map((r) => r.sentence), [
+    'Pickpocketing is common in tourist areas.',
+    'Bag snatching occurs in Bali.'
+  ]);
+  assert.deepEqual(recs.map((r) => r.section), ['crime', 'crime']);
+});
+
 test('every emitted sentence is a verbatim substring of an input original', () => {
   const named = 'There are often reports of bag-snatching in Bali.';
   const country = 'Pickpocketing is common in tourist areas throughout Thailand.';

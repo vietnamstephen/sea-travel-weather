@@ -63,12 +63,24 @@ export const RULES = {
 
 /* --------------------------------- pure helpers ------------------------------ */
 
-/** Strip script/style/tags, decode common entities, normalise whitespace. */
-export function htmlToText(html) {
+/* A sentence longer than this is almost always several unpunctuated blocks
+ * joined into one string, so it is never used as naming evidence. */
+const MAX_SENTENCE_LENGTH = 400;
+
+/* Sentinel for block-level boundaries. It is a control character that cannot
+ * occur in real page text, so splitting on it never changes a sentence's
+ * verbatim content (only whitespace is normalised). */
+const BOUNDARY = '\u0001';
+const BLOCK_TAG_RE = /<\/?(?:p|li|ul|ol|h[1-6]|div|section|tr|td|br|dt|dd|blockquote)\b[^>]*>/gi;
+
+function stripNonContent(html) {
   return String(html == null ? '' : html)
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ');
+}
+
+function decodeAndNormalise(text) {
+  return String(text)
     .replace(/&nbsp;|&#160;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&#39;|&apos;/gi, "'")
@@ -81,14 +93,26 @@ export function htmlToText(html) {
     .trim();
 }
 
-/** Split on sentence boundaries; characters are kept verbatim (only whitespace
- * is normalised), so every returned sentence is a substring of the input. */
+/** Strip script/style/tags, decode common entities, normalise whitespace. */
+export function htmlToText(html) {
+  return decodeAndNormalise(stripNonContent(html).replace(/<[^>]+>/g, ' '));
+}
+
+/** Like htmlToText, but turns block-level boundaries into a sentinel so each
+ * block becomes its own sentence unit even without sentence-ending punctuation. */
+function htmlToBlockText(html) {
+  return decodeAndNormalise(
+    stripNonContent(html).replace(BLOCK_TAG_RE, BOUNDARY).replace(/<[^>]+>/g, ' ')
+  );
+}
+
+/** Split on block boundaries and on sentence-ending punctuation (. ! ? followed
+ * by whitespace). Characters are kept verbatim (only whitespace is normalised),
+ * so every returned sentence is a substring of the input. */
 export function splitSentences(text) {
   return String(text == null ? '' : text)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“'])/)
-    .map((s) => s.trim())
+    .split(/\u0001+|(?<=[.!?])\s+(?=[A-Z0-9"“'])/)
+    .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }
 
@@ -163,7 +187,8 @@ export function extractFcdoSentences(parts) {
   }
 
   for (const seg of segments) {
-    for (const sentence of splitSentences(htmlToText(seg.html))) {
+    for (const sentence of splitSentences(htmlToBlockText(seg.html))) {
+      if (sentence.length > MAX_SENTENCE_LENGTH) continue;
       out.push({ sentence, section: seg.section });
     }
   }
@@ -172,13 +197,26 @@ export function extractFcdoSentences(parts) {
 
 /** Canada public page -> [{ sentence }] (no invented anchors). */
 export function extractCanadaSentences(html) {
-  return splitSentences(htmlToText(html)).map((sentence) => ({ sentence }));
+  return splitSentences(htmlToBlockText(html))
+    .filter((sentence) => sentence.length <= MAX_SENTENCE_LENGTH)
+    .map((sentence) => ({ sentence }));
 }
 
 /** "Last updated: ..." text from the public Canada page, or null. */
 export function extractLastUpdated(html) {
-  const m = /Last updated:\s*([^.]*?)(?=\.|$)/i.exec(htmlToText(html));
-  return m ? m[1].trim() || null : null;
+  const m = /Last updated:\s*(.+)/i.exec(htmlToText(html));
+  if (!m) return null;
+  const rest = m[1].trim();
+  if (!rest) return null;
+  // The page appends navigation text ("On this page ...") with no separator.
+  // Keep only through a timezone abbreviation (ET/GMT/...) when one is present.
+  const tz = /\b(?:ET|GMT|UTC|EST|EDT|CST|CDT|MST|MDT|PST|PDT|BST|CET|CEST|EET|EEST|JST|AEST|AEDT|NZST|NZDT|HKT|SGT|IST)\b/i.exec(rest);
+  if (tz) return rest.slice(0, tz.index + tz[0].length).trim();
+  const dot = rest.indexOf('.');
+  if (dot !== -1) return rest.slice(0, dot).trim() || null;
+  const nav = /\bOn this page\b/i.exec(rest);
+  if (nav) return rest.slice(0, nav.index).trim() || null;
+  return rest;
 }
 
 function countrySlug(data, iso) {
@@ -195,6 +233,7 @@ function numOrNull(v) {
 }
 
 function addSentence(out, source, sourceUrl, section, sentence, iso, data, countryDone) {
+  if (String(sentence == null ? '' : sentence).length > MAX_SENTENCE_LENGTH) return;
   if (!isTheftSentence(sentence)) return;
   const matches = matchCities(sentence, data.cities);
   for (const hit of matches) {
