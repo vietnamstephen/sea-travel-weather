@@ -58,7 +58,7 @@ test('flags and score rows expose partial, sampleInsufficient and the new labels
   assert.doesNotMatch(F.flags(t, { overall: { adjusted: true } }, false), /consistency rule/);
   const cityFlags = F.flags(t, { partial: true, sampleInsufficient: true }, true);
   assert.match(cityFlags, /Insufficient sample/);
-  assert.match(cityFlags, /Country-level estimate/);
+  assert.doesNotMatch(cityFlags, /Country-level estimate/);
   assert.match(cityFlags, /Partial sources/);
   const rows = F.scoreRows({ terrorism: 3, unrest: 2, theft: 2 }, t);
   assert.match(rows, new RegExp(t('security.terrorHeuristic')));
@@ -93,7 +93,7 @@ test('country panel localizes country name, update dates and licence attribution
   assert.match(en, /Open Government Licence v3\.0/);
   // Raw ISO timestamps are never shown; every source time is localized.
   assert.doesNotMatch(en, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
-  assert.doesNotMatch(en, /\d{8}T\d{6}Z/); // GDELT slot stamp is localized too
+  assert.doesNotMatch(en, /\d{8}T\d{2}:?\d{2}:?\d{2}Z/); // GDELT slot stamp is localized too
   assert.match(en, /[A-Z][a-z]{2} \d{1,2}, \d{4}/);
 });
 
@@ -121,4 +121,94 @@ test('runtime loads the snapshot and re-injects after app.js re-render', () => {
     assert.ok(html.includes('css/security.css'), `${f}.html missing security.css`);
     assert.ok(html.includes('js/security.js'), `${f}.html missing security.js`);
   }
+  assert.ok(SRC.includes('cityListIcons(city, tr)'), 'city list icons must be injected into city rows');
+  assert.ok(SRC.includes('walletTag(city, tr)'), 'wallet reminder must be injected into city rows');
+  assert.ok(SRC.includes('[data-security-wallet]'), 're-inject must clear old wallet tags');
+});
+
+test('city list renders three level-coloured icons with localized aria-labels', () => {
+  const city = DATA.cities['VN:hanoi'];
+  const html = F.cityListIcons(city, t);
+  assert.equal((html.match(/class="sec-mini sec-lv/g) || []).length, 3);
+  assert.equal((html.match(/role="img"/g) || []).length, 3);
+  assert.ok(html.includes('data-security-mini'));
+  for (const key of F.KEYS) {
+    const score = city[key].score;
+    assert.match(html, new RegExp('sec-mini sec-lv' + score + '" role="img"'));
+    const aria = t('security.miniAria')
+      .replace('{name}', t('security.' + key))
+      .replace('{n}', String(score))
+      .replace('{level}', t('security.level.' + score));
+    assert.ok(html.includes('aria-label="' + F.esc(aria) + '"'), `missing aria-label for ${key}`);
+  }
+  const zh = F.cityListIcons(city, (k) => FULL.t(k, 'zh'));
+  assert.ok(zh.includes(F.esc(FULL.t('security.terrorism', 'zh'))), 'aria-label must be localized');
+  assert.ok(!zh.includes('Terrorism'), 'English label leaked into zh aria-label');
+});
+
+test('wallet reminder colour follows theft level: 1 normal, 2 orange, >=3 red', () => {
+  const reminder = (n) => F.walletTag({ theft: { score: n } }, t);
+  assert.match(reminder(1), /class="sec-wallet sec-wallet-normal"/);
+  assert.doesNotMatch(reminder(1), /sec-wallet-alert|sec-wallet-danger/);
+  assert.match(reminder(2), /class="sec-wallet sec-wallet-alert"/);
+  assert.match(reminder(3), /class="sec-wallet sec-wallet-danger"/);
+  assert.match(reminder(5), /class="sec-wallet sec-wallet-danger"/);
+  const wallet = reminder(2);
+  assert.ok(wallet.includes(t('security.walletReminder')));
+  assert.ok(wallet.includes(t('security.countryEstimate')), 'wallet copy must state country-level estimate');
+  assert.ok(wallet.includes('data-security-wallet'));
+});
+
+test('security i18n keys are complete in five languages for the new city-list copy', () => {
+  for (const key of ['security.walletReminder', 'security.miniAria']) {
+    assert.equal(FULL.dict[key].length, 5, `${key} must have five translations`);
+    for (const v of FULL.dict[key]) assert.ok(typeof v === 'string' && v.trim());
+    assert.equal(ZH.dict[key] && ZH.dict[key][0], FULL.dict[key][0], `${key} zh mismatch`);
+  }
+  assert.match(FULL.t('security.walletReminder', 'zh'), /小心钱包/);
+  assert.match(FULL.t('security.walletReminder', 'en'), /wallet/i);
+});
+
+test('FCDO OGL attribution keeps the English original sentence on every language page', () => {
+  const sentence = 'Contains public sector information licensed under the Open Government Licence v3.0';
+  for (const lang of LANGS) {
+    const html = F.renderCountryPanel(DATA, 'VN', (k) => FULL.t(k, lang), lang);
+    assert.ok(html.includes(sentence), `English OGL attribution missing in ${lang}`);
+  }
+});
+
+test('Canada source gets the default OGL-Canada attribution and licence link', () => {
+  const en = F.renderCountryPanel(DATA, 'VN', t, 'en');
+  assert.ok(en.includes('Contains information licensed under the Open Government Licence – Canada.'));
+  assert.ok(en.includes('href="https://open.canada.ca/en/open-government-licence-canada"'));
+  assert.ok(en.includes('Open Government Licence - Canada 2.0'));
+  assert.ok(en.includes('href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"'));
+  const zh = F.renderCountryPanel(DATA, 'VN', (k) => FULL.t(k, 'zh'), 'zh');
+  assert.ok(zh.includes('Contains information licensed under the Open Government Licence – Canada.'));
+});
+
+test('city overall score has no country-estimate label; theft subscore keeps it', () => {
+  const html = F.renderCityPanel(DATA, 'VN:hanoi', t);
+  const overall = html.match(/<div class="sec-overall">[\s\S]*?<\/div>/);
+  assert.ok(overall, 'city overall block must exist');
+  assert.doesNotMatch(overall[0], /Country-level estimate/);
+  assert.equal((html.match(/Country-level estimate/g) || []).length, 1, 'only the theft subscore carries the estimate label');
+  assert.match(html, /class="sec-note estimate"/);
+});
+
+test('GDELT slot stamp is localized in every language', () => {
+  for (const lang of LANGS) {
+    const html = F.renderCountryPanel(DATA, 'VN', (k) => FULL.t(k, lang), lang);
+    assert.doesNotMatch(html, /\d{8}T\d{2}:?\d{2}:?\d{2}Z/, `raw GDELT stamp shown in ${lang}`);
+  }
+  assert.match(F.renderCountryPanel(DATA, 'VN', t, 'en'), /Dec 14, 2026/);
+});
+
+test('css keeps new city labels and short security labels on one line at 390px', () => {
+  const css = read('css/security.css');
+  assert.match(css, /\.city-row summary \.sec-mini-icons[^}]*white-space:nowrap/);
+  assert.match(css, /\.city-row summary \.sec-wallet[^}]*white-space:nowrap/);
+  assert.match(css, /\.sec-row \.sec-name[^}]*white-space:nowrap/);
+  assert.match(css, /\.sec-wallet\.alert/);
+  assert.match(css, /\.sec-wallet\.danger/);
 });

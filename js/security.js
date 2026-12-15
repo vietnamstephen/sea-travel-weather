@@ -13,12 +13,17 @@
   var ISO_BY_SITE = { vn: 'VN', th: 'TH', my: 'MY', sg: 'SG', id: 'ID', ph: 'PH' };
   var KEYS = ['terrorism', 'unrest', 'theft'];
   var LOCALE = { zh: 'zh-CN', en: 'en-US', vi: 'vi-VN', th: 'th-TH', id: 'id-ID' };
+  var MINI_ICON = { terrorism: '🚨', unrest: '📣', theft: '👛' };
+  var LICENCE_URL = {
+    fcdo: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
+    canada: 'https://open.canada.ca/en/open-government-licence-canada'
+  };
 
   function fmtDate(iso, lang) {
     if (!iso) return '—';
     var raw = String(iso);
-    // GDELT slot stamps are YYYYMMDDTHHMMSSZ rather than ISO 8601.
-    var stamp = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/.exec(raw);
+    // GDELT slot stamps may be YYYYMMDDTHHMMSSZ or YYYYMMDDTHH:MM:SSZ.
+    var stamp = /^(\d{4})(\d{2})(\d{2})T(\d{2}):?(\d{2}):?(\d{2})Z$/.exec(raw);
     if (stamp) raw = stamp[1] + '-' + stamp[2] + '-' + stamp[3] + 'T' + stamp[4] + ':' + stamp[5] + ':' + stamp[6] + 'Z';
     var d = new Date(raw);
     if (isNaN(d.getTime())) return String(iso);
@@ -50,9 +55,8 @@
   function flags(t, node, isCity) {
     var out = '';
     if (node && node.partial) out += '<span class="sec-flag partial">' + esc(t('security.partial')) + '</span>';
-    if (isCity) {
-      if (node && node.sampleInsufficient) out += '<span class="sec-flag insufficient">' + esc(t('security.sampleInsufficient')) + '</span>';
-      out += '<span class="sec-flag">' + esc(t('security.countryEstimate')) + '</span>';
+    if (isCity && node && node.sampleInsufficient) {
+      out += '<span class="sec-flag insufficient">' + esc(t('security.sampleInsufficient')) + '</span>';
     }
     return out;
   }
@@ -66,6 +70,32 @@
         badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + note + '</div>';
     });
     return out + '</div>';
+  }
+  function miniAria(key, score, t) {
+    var s = scoreOf(score);
+    return t('security.miniAria')
+      .replace('{name}', t('security.' + key))
+      .replace('{n}', s)
+      .replace('{level}', t('security.level.' + s));
+  }
+  function cityListIcons(city, t) {
+    if (!city) return '';
+    var out = '<span class="sec-mini-icons" data-security-mini="1">';
+    KEYS.forEach(function (key) {
+      var s = scoreOf(city[key] && city[key].score);
+      out += '<span class="sec-mini sec-lv' + s + '" role="img" aria-label="' + esc(miniAria(key, s, t)) + '">' +
+        '<span class="sec-mini-ico" aria-hidden="true">' + MINI_ICON[key] + '</span>' +
+        '<span class="sec-mini-num" aria-hidden="true">' + s + '</span></span>';
+    });
+    return out + '</span>';
+  }
+  function walletTag(city, t) {
+    if (!city) return '';
+    var theft = scoreOf(city.theft && city.theft.score);
+    var tone = theft === 2 ? 'alert' : (theft >= 3 ? 'danger' : 'normal');
+    return '<span class="sec-wallet sec-wallet-' + tone + '" data-security-wallet="1">' +
+      esc(t('security.walletReminder')) + '<span class="sec-wallet-sep"> · </span>' +
+      esc(t('security.countryEstimate')) + '</span>';
   }
   function sourceLinks(data, country, t, lang) {
     var meta = data.meta || {};
@@ -89,7 +119,11 @@
     });
     html += '</ul><div class="sec-licenses"><h3>' + esc(t('security.licenses')) + '</h3><ul>';
     sources.forEach(function (s) {
-      html += '<li>' + esc(t('security.lic.' + s.id)) + '</li>';
+      var text = esc(t('security.lic.' + s.id));
+      var url = LICENCE_URL[s.id];
+      html += '<li>' + (url
+        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + text + '</a>'
+        : text) + '</li>';
     });
     html += '</ul></div>';
     var nat = meta.gdelt && meta.gdelt.national && meta.gdelt.national[country.iso];
@@ -144,7 +178,7 @@
     var iso = ISO_BY_SITE[document.body.getAttribute('data-country')];
     if (!iso) return;
     // app.js rebuilds #main on language change; drop any panels from a prior pass.
-    Array.prototype.forEach.call(main.querySelectorAll('[data-security-country],[data-security-city]'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(main.querySelectorAll('[data-security-country],[data-security-city],[data-security-mini],[data-security-wallet]'), function (n) { n.remove(); });
     var country = DATA.countries && DATA.countries[iso];
     if (country) {
       var box = document.createElement('div');
@@ -153,7 +187,17 @@
     }
     Array.prototype.forEach.call(main.querySelectorAll('.city-row[data-city]'), function (row) {
       var key = iso + ':' + row.getAttribute('data-city');
-      if (DATA.cities && DATA.cities[key]) row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr));
+      var city = DATA.cities && DATA.cities[key];
+      if (!city) return;
+      var summary = row.querySelector('summary');
+      if (summary) {
+        var metrics = summary.querySelector('.city-metrics');
+        var icons = cityListIcons(city, tr);
+        if (metrics) metrics.insertAdjacentHTML('beforebegin', icons);
+        else summary.insertAdjacentHTML('beforeend', icons);
+        summary.insertAdjacentHTML('beforeend', walletTag(city, tr));
+      }
+      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr));
     });
   }
 
@@ -172,6 +216,7 @@
     load: load, inject: inject,
     renderCountryPanel: renderCountryPanel, renderCityPanel: renderCityPanel,
     sourceLinks: sourceLinks, scoreRows: scoreRows, flags: flags, badge: badge,
+    cityListIcons: cityListIcons, walletTag: walletTag,
     ISO_BY_SITE: ISO_BY_SITE, KEYS: KEYS
   };
 })(window);

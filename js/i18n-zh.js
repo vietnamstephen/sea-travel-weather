@@ -579,6 +579,8 @@
     "security.terrorism": ["恐怖主义"],
     "security.unrest": ["游行 / 动乱"],
     "security.theft": ["盗窃抢劫"],
+    "security.walletReminder": ["小心钱包·防扒窃"],
+    "security.miniAria": ["{name}：{n} 级，{level}"],
     "security.level.1": ["很低"],
     "security.level.2": ["较低"],
     "security.level.3": ["中等"],
@@ -602,9 +604,9 @@
     "security.usState": ["美国国务院"],
     "security.canada": ["加拿大政府"],
     "security.gdelt": ["GDELT 2.0"],
-    "security.lic.fcdo": ["英国 FCDO Content API — 开放政府许可 v3.0 · 包含依开放政府许可 v3.0 授权的公共部门信息"],
+    "security.lic.fcdo": ["UK FCDO Content API — Open Government Licence v3.0 · Contains public sector information licensed under the Open Government Licence v3.0"],
     "security.lic.usState": ["美国国务院旅行警示 RSS — 公有领域 · 美国国务院"],
-    "security.lic.canada": ["加拿大政府旅行建议开放数据 — 加拿大开放政府许可 2.0 · 加拿大政府"],
+    "security.lic.canada": ["Canada travel advice open data — Open Government Licence - Canada 2.0 · Government of Canada · Contains information licensed under the Open Government Licence – Canada."],
     "security.lic.gdelt": ["GDELT 2.0 事件数据 — GDELT 开放数据 · GDELT Project"],
     "security.sampleWindow": ["抽样时段"]
   };
