@@ -20,7 +20,10 @@
     usState: 'https://www.state.gov/copyright-information/',
     gdelt: 'https://www.gdeltproject.org/about.html'
   };
-  var FCDO_ANCHOR = { terrorism: 'terrorism', unrest: 'political-situation', theft: 'crime' };
+  // Terrorism and theft chapters have stable ids on every FCDO safety page.
+  // The unrest chapter does not: its id is taken from the data's own section
+  // title (e.g. "Protests and public demonstrations" -> protests-and-public-demonstrations).
+  var FCDO_ANCHOR = { terrorism: 'terrorism', theft: 'crime' };
 
   /* Human-facing web pages. The API/RSS addresses in data/security.json are
    * kept in the data only and are never rendered as hrefs. The slug is taken
@@ -36,11 +39,34 @@
     }
     return '';
   }
+  // Lowercase, turn whitespace into hyphens, then drop punctuation.
+  function slugify(text) {
+    return String(text == null ? '' : text)
+      .toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  }
+  // The unrest anchor comes from the first section title of the country's FCDO
+  // unrest source; no section means no anchor at all.
+  function unrestAnchor(data, iso) {
+    var country = data && data.countries && data.countries[iso];
+    var sources = (country && country.indicators && country.indicators.unrest && country.indicators.unrest.sources) || [];
+    for (var i = 0; i < sources.length; i++) {
+      if (sources[i].id !== 'fcdo') continue;
+      var section = sources[i].section;
+      if (section && section.length && section[0]) return slugify(section[0]);
+      return '';
+    }
+    return '';
+  }
+  function fcdoAnchor(data, iso, section) {
+    if (section === 'unrest') return unrestAnchor(data, iso);
+    return (section && FCDO_ANCHOR[section]) || '';
+  }
   function sourceWebUrl(data, iso, id, section) {
     var slug = countrySlug(data, iso);
     if (id === 'fcdo') {
       var base = 'https://www.gov.uk/foreign-travel-advice/' + slug;
-      if (section && FCDO_ANCHOR[section]) base += '/safety-and-security#' + FCDO_ANCHOR[section];
+      var anchor = fcdoAnchor(data, iso, section);
+      if (anchor) base += '/safety-and-security#' + anchor;
       return base;
     }
     if (id === 'usState') {
@@ -435,6 +461,7 @@
     sourceLinks: sourceLinks, scoreRows: scoreRows, flags: flags, badge: badge,
     cityListIcons: cityListIcons, walletTag: walletTag,
     countrySlug: countrySlug, sourceWebUrl: sourceWebUrl, licenceWebUrl: licenceWebUrl,
+    slugify: slugify, unrestAnchor: unrestAnchor,
     countryOverallDetail: countryOverallDetail, countryPartDetail: countryPartDetail,
     cityOverallDetail: cityOverallDetail, cityPartDetail: cityPartDetail,
     ISO_BY_SITE: ISO_BY_SITE, KEYS: KEYS

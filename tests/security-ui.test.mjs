@@ -310,6 +310,15 @@ test('every country and city score is an expandable details row in zh and en', (
   }
 });
 
+/* Unrest chapter ids differ per country on the live FCDO pages. Singapore and
+ * the Philippines do not have a #political-situation chapter at all. */
+const UNREST_ANCHOR = {
+  VN: 'political-situation', TH: 'political-situation', MY: 'political-situation',
+  ID: 'political-situation', KH: 'political-situation', LA: 'political-situation',
+  CN: 'political-situation',
+  SG: 'protests-and-public-demonstrations', PH: 'demonstrations-and-rallies'
+};
+
 test('expanded explanations link to three official pages with correct FCDO anchors', () => {
   for (const iso of Object.keys(SLUG)) {
     const slug = SLUG[iso];
@@ -319,7 +328,7 @@ test('expanded explanations link to three official pages with correct FCDO ancho
       `https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/${slug}-travel-advisory.html`,
       `https://travel.gc.ca/destinations/${slug}`
     ]) assert.ok(html.includes(url), `${iso} missing ${url}`);
-    for (const anchor of ['terrorism', 'political-situation', 'crime']) {
+    for (const anchor of ['terrorism', UNREST_ANCHOR[iso], 'crime']) {
       assert.ok(html.includes(
         `https://www.gov.uk/foreign-travel-advice/${slug}/safety-and-security#${anchor}`),
         `${iso} missing FCDO #${anchor}`);
