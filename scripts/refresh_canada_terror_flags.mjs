@@ -7,10 +7,14 @@
  * The scoring algorithm is unchanged: only the Canada input is refreshed from
  * the live-page excerpt, then the dependent national / city fields are rebuilt
  * with the very same bands and clamp used by scripts/update_security.mjs.
- * Importing this module never touches the filesystem (main() is guarded). */
+ * After rebuilding, the overall floor rule is re-applied via the shared
+ * applyOverallFloorToSecurity helper, so re-running this script on already
+ * committed data is a no-op. Importing this module never touches the
+ * filesystem (main() is guarded). */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyOverallFloorToSecurity } from './apply_overall_floor.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -71,11 +75,15 @@ export function refreshCanadaTerrorFlags(security, canadaLive) {
         overall.gdeltCorrection = gdeltCorrection;
         overall.components = overall.components || {};
         overall.components.terrorism = cityTerror;
-        overall.score = clamp(overall.nationalBase + gdeltCorrection);
+        // overall.score is intentionally not set here: the shared floor pass
+        // below derives the final score (and all floor fields) from these
+        // rebuilt intermediate values.
       }
     }
   }
-  return out;
+  // Re-apply the same floor rule used by scripts/apply_overall_floor.mjs so the
+  // 29 country/city raises survive a refresh; on committed data this is a no-op.
+  return applyOverallFloorToSecurity(out);
 }
 
 function main() {
