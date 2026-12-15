@@ -2213,7 +2213,19 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 1
+      "matchedEvents": 1,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.abc.net.au/news/2026-10-19/hiep-tran-tells-family-he-never-crossed-border-into-vietnam/107282602",
+            "stamp": "20261019060000",
+            "sqlDate": "20261019",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": []
+      }
     },
     "VN:hanoi": {
       "key": "VN:hanoi",
@@ -2288,7 +2300,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:danang": {
       "key": "VN:danang",
@@ -2363,7 +2379,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:phuquoc": {
       "key": "VN:phuquoc",
@@ -2438,7 +2458,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:nhatrang": {
       "key": "VN:nhatrang",
@@ -2513,7 +2537,19 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 4
+      "matchedEvents": 4,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "http://www.australiannews.net/news/279372709/vietnam-free-abducted-democracy-group-activists",
+            "stamp": "20261015180000",
+            "sqlDate": "20261015",
+            "status": 403,
+            "ok": false
+          }
+        ],
+        "unrest": []
+      }
     },
     "VN:quynhon": {
       "key": "VN:quynhon",
@@ -2588,7 +2624,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:dalat": {
       "key": "VN:dalat",
@@ -2663,7 +2703,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:bacninh": {
       "key": "VN:bacninh",
@@ -2738,7 +2782,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:bacgiang": {
       "key": "VN:bacgiang",
@@ -2813,7 +2861,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:haiphong": {
       "key": "VN:haiphong",
@@ -2888,7 +2940,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:binhduong": {
       "key": "VN:binhduong",
@@ -2963,7 +3019,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "VN:dongnai": {
       "key": "VN:dongnai",
@@ -3038,7 +3098,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:bangkok": {
       "key": "TH:bangkok",
@@ -3113,7 +3177,34 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 5
+      "matchedEvents": 5,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.bangkokpost.com/thailand/general/3348901/pak-kret-policeman-shunted-after-assault-complaint",
+            "stamp": "20261105060000",
+            "sqlDate": "20261105",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": [
+          {
+            "url": "https://www.newswit.com/en/ieh8x6n7ib68g2ch1nia2d1nb05syix1",
+            "stamp": "20261208060000",
+            "sqlDate": "20261208",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "https://www.businesstimes.com.sg/international/global/thailand-cracks-down-foreigners-tourist-paradise-reconsiders-its-welcome",
+            "stamp": "20261006000000",
+            "sqlDate": "20261006",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "TH:chiangmai": {
       "key": "TH:chiangmai",
@@ -3188,7 +3279,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:phuket": {
       "key": "TH:phuket",
@@ -3263,7 +3358,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:pattaya": {
       "key": "TH:pattaya",
@@ -3338,7 +3437,19 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 1
+      "matchedEvents": 1,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.bangkokpost.com/thailand/general/3334893/suspects-flee-country-after-b37m-robbery-of-turk-in-pattaya",
+            "stamp": "20261010120000",
+            "sqlDate": "20261010",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": []
+      }
     },
     "TH:chonburi": {
       "key": "TH:chonburi",
@@ -3413,7 +3524,19 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 1
+      "matchedEvents": 1,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.bangkokpost.com/thailand/general/3334893/suspects-flee-country-after-b37m-robbery-of-turk-in-pattaya",
+            "stamp": "20261010120000",
+            "sqlDate": "20261010",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": []
+      }
     },
     "TH:rayong": {
       "key": "TH:rayong",
@@ -3488,7 +3611,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:chachoengsao": {
       "key": "TH:chachoengsao",
@@ -3563,7 +3690,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:ayutthaya": {
       "key": "TH:ayutthaya",
@@ -3638,7 +3769,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:samutprakan": {
       "key": "TH:samutprakan",
@@ -3713,7 +3848,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "TH:samutsakhon": {
       "key": "TH:samutsakhon",
@@ -3788,7 +3927,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "SG:singapore": {
       "key": "SG:singapore",
@@ -3863,7 +4006,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "SG:jurong": {
       "key": "SG:jurong",
@@ -3938,7 +4085,19 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 1
+      "matchedEvents": 1,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.thestar.com.my/aseanplus/aseanplus-news/2026/11/20/15-weeks-jail-for-singapore-supervisor-who-assaulted-china-colleague-victim-suffered-spinal-injury",
+            "stamp": "20261120120000",
+            "sqlDate": "20261120",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": []
+      }
     },
     "SG:changi": {
       "key": "SG:changi",
@@ -4013,7 +4172,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "MY:kl": {
       "key": "MY:kl",
@@ -4088,7 +4251,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "MY:penang": {
       "key": "MY:penang",
@@ -4163,7 +4330,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "MY:kotakinabalu": {
       "key": "MY:kotakinabalu",
@@ -4238,7 +4409,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "MY:johor": {
       "key": "MY:johor",
@@ -4313,7 +4488,19 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 3
+      "matchedEvents": 3,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": [
+          {
+            "url": "https://www.aol.com/articles/datacentre-arms-race-hits-pause-100007000.html",
+            "stamp": "20261119180000",
+            "sqlDate": "20261119",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "ID:jakarta": {
       "key": "ID:jakarta",
@@ -4388,7 +4575,41 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 13
+      "matchedEvents": 13,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://en.tempo.co/read/2120443/fact-check-did-purbaya-become-customs-and-excise-director-general",
+            "stamp": "20260928060000",
+            "sqlDate": "20260928",
+            "status": 403,
+            "ok": false
+          }
+        ],
+        "unrest": [
+          {
+            "url": "http://www.jpost.com/business-and-innovation/article-917246",
+            "stamp": "20261206120000",
+            "sqlDate": "20261206",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "http://www.thejakartapost.com/indonesia/2026/11/28/in-central-java-teachers-go-the-extra-mile-to-get-students-home",
+            "stamp": "20261128060000",
+            "sqlDate": "20261128",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "http://www.thejakartapost.com/indonesia/2026/11/11/free-meal-cost-cuts-spark-backlash-from-kitchen-workers-operators",
+            "stamp": "20261111000000",
+            "sqlDate": "20261111",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "ID:bali": {
       "key": "ID:bali",
@@ -4463,7 +4684,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "ID:surabaya": {
       "key": "ID:surabaya",
@@ -4538,7 +4763,19 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 2
+      "matchedEvents": 2,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": [
+          {
+            "url": "https://www.manilatimes.net/2026/10/14/tmt-newswire/globenewswire/bvr-one-partners-with-founder-of-marketing-for-shiba-inu-russ-davis-to-build-the-next-generation-of-loyalty-program/2445442",
+            "stamp": "20261014120000",
+            "sqlDate": "20261014",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "ID:yogyakarta": {
       "key": "ID:yogyakarta",
@@ -4613,7 +4850,26 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 3
+      "matchedEvents": 3,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": [
+          {
+            "url": "https://www.worthynews.com/118963-indonesia-vice-president-resigns-amid-protests-as-christians-report-police-intimidation-in-churches-worthy-news-in-depth",
+            "stamp": "20261113120000",
+            "sqlDate": "20261113",
+            "status": 0,
+            "ok": false
+          },
+          {
+            "url": "https://www.straitstimes.com/asia/se-asia/indonesian-government-responds-to-viral-greenpeace-banners-criticising-haze-response",
+            "stamp": "20261021060000",
+            "sqlDate": "20261021",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "PH:manila": {
       "key": "PH:manila",
@@ -4688,7 +4944,55 @@
       },
       "sampleInsufficient": false,
       "partial": false,
-      "matchedEvents": 24
+      "matchedEvents": 24,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.philstar.com/headlines/2026/12/07/2575083/icc-prosecutor-address-allegations-witness-mishandling",
+            "stamp": "20261206180000",
+            "sqlDate": "20261206",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "https://www.manilatimes.net/2026/09/29/tmt-newswire/globenewswire/fulginiti-law-founder-says-cornell-lawsuit-raises-larger-questions-about-what-universities-do-with-warning-signs/2434941",
+            "stamp": "20260929120000",
+            "sqlDate": "20260929",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": [
+          {
+            "url": "https://www.manilatimes.net/2026/12/11/tmt-newswire/filipino-scientist-among-100-global-changemakers/2487456",
+            "stamp": "20261210180000",
+            "sqlDate": "20261210",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "https://www.bulatlat.com/2026/12/02/karaoke-rage-against-us-imperialism-pax-silica/",
+            "stamp": "20261202120000",
+            "sqlDate": "20261202",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "https://themaneater.com/138091/news/mizzou-student-groups-protest-against-pax-silicas-expansion-into-the-philippines/",
+            "stamp": "20261119180000",
+            "sqlDate": "20261119",
+            "status": 200,
+            "ok": true
+          },
+          {
+            "url": "http://www.atlantaleader.com/news/279438900/trump-warns-iran-over-possible-washington-attack",
+            "stamp": "20261118000000",
+            "sqlDate": "20261118",
+            "status": 403,
+            "ok": false
+          }
+        ]
+      }
     },
     "PH:cebu": {
       "key": "PH:cebu",
@@ -4763,7 +5067,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     },
     "PH:davao": {
       "key": "PH:davao",
@@ -4838,7 +5146,27 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 2
+      "matchedEvents": 2,
+      "newsLinks": {
+        "terrorism": [
+          {
+            "url": "https://www.philstar.com/nation/2026/10/11/2562301/get-basilan-ambush-perpetrators-dead-or-alive-soldiers-told",
+            "stamp": "20261010180000",
+            "sqlDate": "20261010",
+            "status": 200,
+            "ok": true
+          }
+        ],
+        "unrest": [
+          {
+            "url": "https://www.sunstar.com.ph/davao/davao-city-reconstitutes-lupong-tagapamayapa-incentives-committee",
+            "stamp": "20261029180000",
+            "sqlDate": "20261029",
+            "status": 200,
+            "ok": true
+          }
+        ]
+      }
     },
     "PH:boracay": {
       "key": "PH:boracay",
@@ -4913,7 +5241,11 @@
       },
       "sampleInsufficient": true,
       "partial": false,
-      "matchedEvents": 0
+      "matchedEvents": 0,
+      "newsLinks": {
+        "terrorism": [],
+        "unrest": []
+      }
     }
   }
 }

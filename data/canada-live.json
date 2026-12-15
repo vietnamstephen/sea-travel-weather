@@ -1,0 +1,107 @@
+{
+ "schemaVersion": 1,
+ "source": "https://travel.gc.ca/destinations/<slug>",
+ "fetchedAt": "2026-12-15T11:53:53+07:00",
+ "note": "Excerpts copied verbatim from the live Government of Canada travel advice pages. Used only for display; scoring is unchanged.",
+ "countries": {
+  "VN": {
+   "slug": "vietnam",
+   "url": "https://travel.gc.ca/destinations/vietnam",
+   "lastUpdated": "19 October 2026 10:37 ET",
+   "riskLevel": "Take normal security precautions",
+   "excerpts": {
+    "terrorism": null,
+    "unrest": "Public demonstrations are rare since local authorities don't usually authorize them.",
+    "theft": "Petty crime, such as pickpocketing and purse snatching, occurs but is most prevalent in larger cities and may increase during major public holidays, such as Tet (Lunar New Year)."
+   }
+  },
+  "TH": {
+   "slug": "thailand",
+   "url": "https://travel.gc.ca/destinations/thailand",
+   "lastUpdated": "09 December 2026 12:59 ET",
+   "riskLevel": "Exercise a high degree of caution (with regional advisories)",
+   "excerpts": {
+    "terrorism": "There is an ongoing threat of terrorism in Thailand.",
+    "unrest": "Large demonstrations occur regularly in Bangkok and across the country.",
+    "theft": "Petty crime, such as purse snatching, pickpocketing and theft, is common."
+   }
+  },
+  "MY": {
+   "slug": "malaysia",
+   "url": "https://travel.gc.ca/destinations/malaysia",
+   "lastUpdated": "09 October 2026 06:57 ET",
+   "riskLevel": "Take normal security precautions (with regional advisories)",
+   "excerpts": {
+    "terrorism": "There is a threat of terrorism.",
+    "unrest": "Large-scale demonstrations may occur.",
+    "theft": "Petty crime, however, such as pickpocketing, purse snatching, and snatch-and-grab incidents is prevalent, especially in tourist areas and at the airport."
+   }
+  },
+  "SG": {
+   "slug": "singapore",
+   "url": "https://travel.gc.ca/destinations/singapore",
+   "lastUpdated": "01 December 2026 09:27 ET",
+   "riskLevel": "Take normal security precautions",
+   "excerpts": {
+    "terrorism": "There is a threat of terrorism.",
+    "unrest": "All demonstrations and gatherings require a permit.",
+    "theft": "Petty crime, such as pickpocketing and purse snatching, occurs, particularly in the following locations:"
+   }
+  },
+  "ID": {
+   "slug": "indonesia",
+   "url": "https://travel.gc.ca/destinations/indonesia",
+   "lastUpdated": "04 December 2026 16:33 ET",
+   "riskLevel": "Exercise a high degree of caution (with regional advisories)",
+   "excerpts": {
+    "terrorism": "There is a threat of terrorism in Indonesia.",
+    "unrest": "Demonstrations take place from time to time.",
+    "theft": "Petty crime, such as pickpocketing and purse snatching, occurs throughout Indonesia, specifically in tourist areas, such as Bali and Lombok."
+   }
+  },
+  "PH": {
+   "slug": "philippines",
+   "url": "https://travel.gc.ca/destinations/philippines",
+   "lastUpdated": "15 October 2026 08:02 ET",
+   "riskLevel": "Exercise a high degree of caution (with regional advisories)",
+   "excerpts": {
+    "terrorism": "There is a threat of terrorism in the Philippines.",
+    "unrest": "Demonstrations take place frequently, including in Manila, and can vary considerably in size.",
+    "theft": "Petty crime, such as pickpocketing, swarming and bag snatching, occurs, especially in urban areas."
+   }
+  },
+  "KH": {
+   "slug": "cambodia",
+   "url": "https://travel.gc.ca/destinations/cambodia",
+   "lastUpdated": "14 October 2026 08:53 ET",
+   "riskLevel": "Exercise a high degree of caution (with regional advisories)",
+   "excerpts": {
+    "terrorism": "Although there have been no recent reports of terrorist activity, the global risk of terrorism should not be ruled out.",
+    "unrest": "Demonstrations take place and even peaceful demonstrations can turn violent at any time.",
+    "theft": "Petty crime, such as phone and bag snatching, occurs frequently."
+   }
+  },
+  "LA": {
+   "slug": "laos",
+   "url": "https://travel.gc.ca/destinations/laos",
+   "lastUpdated": "15 October 2026 04:53 ET",
+   "riskLevel": "Exercise a high degree of caution (with regional advisories)",
+   "excerpts": {
+    "terrorism": null,
+    "unrest": "Demonstrations are illegal in Laos but sometimes occur.",
+    "theft": "Street crime is prevalent in cities and towns, including Vientiane, Luang Prabang and Vang Vieng."
+   }
+  },
+  "CN": {
+   "slug": "china",
+   "url": "https://travel.gc.ca/destinations/china",
+   "lastUpdated": "07 December 2026 11:27 ET",
+   "riskLevel": "Exercise a high degree of caution",
+   "excerpts": {
+    "terrorism": null,
+    "unrest": "Demonstrations are illegal without prior approval from the Chinese government.",
+    "theft": "Petty crime, such as pickpocketing, purse snatching and theft of mobile phones and other electronic devices occurs, even during the day."
+   }
+  }
+ }
+}
