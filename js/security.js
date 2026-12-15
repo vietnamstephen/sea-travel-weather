@@ -16,8 +16,41 @@
   var MINI_ICON = { terrorism: '🚨', unrest: '📣', theft: '👛' };
   var LICENCE_URL = {
     fcdo: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
-    canada: 'https://open.canada.ca/en/open-government-licence-canada'
+    canada: 'https://open.canada.ca/en/open-government-licence-canada',
+    usState: 'https://www.state.gov/copyright-information/',
+    gdelt: 'https://www.gdeltproject.org/about.html'
   };
+  var FCDO_ANCHOR = { terrorism: 'terrorism', unrest: 'political-situation', theft: 'crime' };
+
+  /* Human-facing web pages. The API/RSS addresses in data/security.json are
+   * kept in the data only and are never rendered as hrefs. The slug is taken
+   * from the FCDO source URL's last segment (vietnam, thailand, ...). */
+  function countrySlug(data, iso) {
+    var country = data && data.countries && data.countries[iso];
+    var sources = (country && country.overall && country.overall.sources) || [];
+    for (var i = 0; i < sources.length; i++) {
+      if (sources[i].id === 'fcdo' && sources[i].url) {
+        var parts = String(sources[i].url).split('/').filter(Boolean);
+        return parts[parts.length - 1] || '';
+      }
+    }
+    return '';
+  }
+  function sourceWebUrl(data, iso, id, section) {
+    var slug = countrySlug(data, iso);
+    if (id === 'fcdo') {
+      var base = 'https://www.gov.uk/foreign-travel-advice/' + slug;
+      if (section && FCDO_ANCHOR[section]) base += '/safety-and-security#' + FCDO_ANCHOR[section];
+      return base;
+    }
+    if (id === 'usState') {
+      return 'https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/' + slug + '-travel-advisory.html';
+    }
+    if (id === 'canada') return 'https://travel.gc.ca/destinations/' + slug;
+    if (id === 'gdelt') return 'https://www.gdeltproject.org/';
+    return '';
+  }
+  function licenceWebUrl(id) { return LICENCE_URL[id] || ''; }
 
   function fmtDate(iso, lang) {
     if (!iso) return '—';
@@ -110,7 +143,7 @@
     var html = '<div class="sec-sources"><h3>' + esc(t('security.sources')) + '</h3><ul>';
     sources.forEach(function (s) {
       var src = byId[s.id] || {};
-      var url = s.id === 'gdelt' ? 'https://data.gdeltproject.org/gdeltv2/' : (src.url || s.url);
+      var url = sourceWebUrl(data, country.iso, s.id);
       var updated = s.id === 'gdelt'
         ? ((meta.gdelt && meta.gdelt.utcEnd) || latest)
         : (src.sourceUpdatedAt || src.fetchedAt || latest);
@@ -120,7 +153,7 @@
     html += '</ul><div class="sec-licenses"><h3>' + esc(t('security.licenses')) + '</h3><ul>';
     sources.forEach(function (s) {
       var text = esc(t('security.lic.' + s.id));
-      var url = LICENCE_URL[s.id];
+      var url = licenceWebUrl(s.id);
       html += '<li>' + (url
         ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + text + '</a>'
         : text) + '</li>';
@@ -217,6 +250,7 @@
     renderCountryPanel: renderCountryPanel, renderCityPanel: renderCityPanel,
     sourceLinks: sourceLinks, scoreRows: scoreRows, flags: flags, badge: badge,
     cityListIcons: cityListIcons, walletTag: walletTag,
+    countrySlug: countrySlug, sourceWebUrl: sourceWebUrl, licenceWebUrl: licenceWebUrl,
     ISO_BY_SITE: ISO_BY_SITE, KEYS: KEYS
   };
 })(window);

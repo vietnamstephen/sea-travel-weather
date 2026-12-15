@@ -72,8 +72,13 @@ test('country panel renders three subscores, overall, sources, licences and disc
   assert.equal((html.match(/class="sec-row"/g) || []).length, 3);
   for (const key of F.KEYS) assert.match(html, new RegExp(t('security.' + key)));
   assert.match(html, /class="sec-badge sec-lv/);
-  for (const host of ['gov.uk', 'travel.state.gov', 'data.international.gc.ca', 'data.gdeltproject.org']) {
-    assert.ok(html.includes(host), `missing source link ${host}`);
+  for (const host of [
+    'https://www.gov.uk/foreign-travel-advice/vietnam',
+    'https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories/vietnam-travel-advisory.html',
+    'https://travel.gc.ca/destinations/vietnam',
+    'https://www.gdeltproject.org/'
+  ]) {
+    assert.ok(html.includes(host), `missing human-facing source link ${host}`);
   }
   for (const licence of ['Open Government Licence v3.0', 'Public domain', 'Open Government Licence - Canada 2.0', 'GDELT']) {
     assert.ok(html.includes(licence), `missing licence ${licence}`);
@@ -95,6 +100,23 @@ test('country panel localizes country name, update dates and licence attribution
   assert.doesNotMatch(en, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
   assert.doesNotMatch(en, /\d{8}T\d{2}:?\d{2}:?\d{2}Z/); // GDELT slot stamp is localized too
   assert.match(en, /[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+});
+
+test('rendered hrefs never use API, RSS, JSON, XML or data-host addresses', () => {
+  const banned = [/\/api\/content\//, /\.json/, /\.xml/, /\/_res\/rss\//,
+    /data\.international\.gc\.ca/, /data\.gdeltproject\.org/];
+  for (const iso of Object.keys(DATA.countries)) {
+    for (const lang of LANGS) {
+      const html = F.renderCountryPanel(DATA, iso, (k) => FULL.t(k, lang), lang);
+      for (const re of banned) {
+        assert.doesNotMatch(html, re, `${iso}/${lang} leaked ${re}`);
+      }
+    }
+  }
+  for (const key of Object.keys(DATA.cities)) {
+    const html = F.renderCityPanel(DATA, key, t);
+    for (const re of banned) assert.doesNotMatch(html, re, `${key} leaked ${re}`);
+  }
 });
 
 test('city panel renders overall, three subscores and per-city flags', () => {
