@@ -67,7 +67,11 @@
    "excerpts": {
     "terrorism": "There is a threat of terrorism in the Philippines.",
     "unrest": "Demonstrations take place frequently, including in Manila, and can vary considerably in size.",
-    "theft": "Petty crime, such as pickpocketing, swarming and bag snatching, occurs, especially in urban areas."
+    "theft": "Petty crime, such as pickpocketing, swarming and bag snatching, occurs, especially in urban areas.",
+    "transportation": "Pickpocketing and armed robberies are frequent, especially in large cities such as Manila and Cebu."
+   },
+   "excerptSections": {
+    "transportation": "Transportation"
    }
   },
   "KH": {

@@ -215,3 +215,18 @@ test('citation omits the section clause when excerptSections has no matching key
     '现行页面摘录中可见：https://travel.gc.ca/destinations/philippines，页面 Last updated: 15 October 2026 08:02 ET'));
   assert.doesNotMatch(md, /一节/);
 });
+
+test('real PH Transportation excerpt is verbatim and the real table cites the live page', () => {
+  assert.equal(CANADA.countries.PH.excerpts.transportation, SENTENCE);
+  assert.equal(CANADA.countries.PH.excerptSections.transportation, 'Transportation');
+
+  const md = buildTable(SECURITY, MENTIONS, CANADA);
+  for (const key of ['PH:manila', 'PH:cebu']) {
+    const line = md.split('\n').find((l) => l.startsWith('- ' + key + '：'));
+    assert.ok(line, key + ' audit line exists');
+    assert.ok(line.includes('travel.gc.ca/destinations/philippines'), key + ' cites the live page URL');
+    assert.ok(line.includes('Transportation'), key + ' cites the section name');
+    assert.ok(line.includes('15 October 2026'), key + ' cites the page Last updated');
+    assert.doesNotMatch(line, /需人工/, key + ' no longer needs manual verification');
+  }
+});
