@@ -13,7 +13,6 @@
   var ISO_BY_SITE = { vn: 'VN', th: 'TH', my: 'MY', sg: 'SG', id: 'ID', ph: 'PH' };
   var KEYS = ['terrorism', 'unrest', 'theft'];
   var LOCALE = { zh: 'zh-CN', en: 'en-US', vi: 'vi-VN', th: 'th-TH', id: 'id-ID' };
-  var MINI_ICON = { terrorism: '🚨', unrest: '📣', theft: '👛' };
   var LICENCE_URL = {
     fcdo: 'https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/',
     canada: 'https://open.canada.ca/en/open-government-licence-canada',
@@ -119,16 +118,22 @@
     }
     return out;
   }
-  function scoreRows(parts, t, detailFor) {
+  function scoreRows(parts, t, detailFor, tierFor) {
     var out = '<div class="sec-scores">';
     KEYS.forEach(function (key) {
+      var tier = key === 'theft' && tierFor ? tierFor(key) : null;
       var note = '';
       if (key === 'terrorism') note = '<span class="sec-note heuristic">' + esc(t('security.terrorHeuristic')) + '</span>';
-      if (key === 'theft') note = '<span class="sec-note estimate">' + esc(t('security.countryEstimate')) + '</span>';
+      if (key === 'theft' && (!tier || tier.estimate)) {
+        note = '<span class="sec-note estimate">' + esc(t('security.countryEstimate')) + '</span>';
+      }
+      var tierText = tier
+        ? '<span class="sec-tier sec-tier-' + tier.cls + '">' + esc(tier.label) + '</span>'
+        : '';
       var summary = '<span class="sec-name">' + esc(t('security.' + key)) + '</span>' +
-        badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + note;
+        badge(parts[key], t) + '<span class="sec-num">/ 5</span>' + tierText + note;
       var body = detailFor ? detailFor(key) : '';
-      out += '<details class="sec-row"' + (body ? '' : ' data-sec-static="1"') + '>' +
+      out += '<details class="sec-row" data-part="' + key + '"' + (body ? '' : ' data-sec-static="1"') + '>' +
         '<summary>' + summary + '<span class="sec-caret" aria-hidden="true">▾</span></summary>' +
         body + '</details>';
     });
@@ -141,24 +146,55 @@
       .replace('{n}', s)
       .replace('{level}', t('security.level.' + s));
   }
-  function cityListIcons(city, t) {
+  /* Three theft tiers, using only committed fields. A city whose name appears
+   * verbatim in an official advisory is "high"; every other city is a country
+   * -level estimate driven by its theft.nationalScore (>=2 typical, 1 low).
+   * If the theft snapshot failed to load, every city takes the estimate branch
+   * and no city counts as named. */
+  function namedMentions(theft, cityKey) {
+    return (theft && theft.cities && theft.cities[cityKey]) || [];
+  }
+  function theftTier(cityKey, city, theft, t) {
+    if (namedMentions(theft, cityKey).length) {
+      return { id: 'high', cls: 'high', label: t('security.tierHigh'), estimate: false };
+    }
+    var ns = Number(city && city.theft && city.theft.nationalScore);
+    if (ns >= 2) return { id: 'typical', cls: 'typical', label: t('security.tierTypical'), estimate: true };
+    return { id: 'low', cls: 'low', label: t('security.tierLow'), estimate: true };
+  }
+  // Short city-list labels: terror/protest keep the 1-5 sec-lv colour, theft
+  // adopts its tier colour. Each label is self-contained (never wraps itself).
+  function shortLabel(key, score, tier, t) {
+    if (key === 'theft') return t('security.shortTheft') + '·' + tier.label;
+    return t(key === 'terrorism' ? 'security.shortTerror' : 'security.shortProtest') + ' ' + score;
+  }
+  function shortAria(key, score, tier, t) {
+    if (key === 'theft') {
+      return fill(t('security.miniTheftAria'), { name: t('security.theft'), tier: tier.label });
+    }
+    return miniAria(key, score, t);
+  }
+  function cityListIcons(city, t, theft, cityKey) {
     if (!city) return '';
     var out = '<span class="sec-mini-icons" data-security-mini="1">';
     KEYS.forEach(function (key) {
       var s = scoreOf(city[key] && city[key].score);
-      out += '<span class="sec-mini sec-lv' + s + '" role="img" aria-label="' + esc(miniAria(key, s, t)) + '">' +
-        '<span class="sec-mini-ico" aria-hidden="true">' + MINI_ICON[key] + '</span>' +
-        '<span class="sec-mini-num" aria-hidden="true">' + s + '</span></span>';
+      var tier = key === 'theft' ? theftTier(cityKey, city, theft, t) : null;
+      var cls = key === 'theft' ? 'sec-mini sec-theft-' + tier.cls : 'sec-mini sec-lv' + s;
+      out += '<span class="' + cls + '" role="img" aria-label="' + esc(shortAria(key, s, tier, t)) + '">' +
+        esc(shortLabel(key, s, tier, t)) + '</span>';
     });
     return out + '</span>';
   }
-  function walletTag(city, t) {
-    if (!city) return '';
-    var theft = scoreOf(city.theft && city.theft.score);
-    var tone = theft === 2 ? 'alert' : (theft >= 3 ? 'danger' : 'normal');
-    return '<span class="sec-wallet sec-wallet-' + tone + '" data-security-wallet="1">' +
-      esc(t('security.walletReminder')) + '<span class="sec-wallet-sep"> · </span>' +
-      esc(t('security.countryEstimate')) + '</span>';
+  // The "watch your wallet" tag is shown ONLY for officially named cities.
+  // It is a <span> (no button/link inside <summary>); a delegated click handler
+  // expands the city row and its theft details.
+  function walletTag(cityKey, city, t, theft) {
+    if (!city || !namedMentions(theft, cityKey).length) return '';
+    var tier = theftTier(cityKey, city, theft, t);
+    return '<span class="sec-wallet sec-wallet-' + tier.cls + '" data-security-wallet="1" tabindex="0" ' +
+      'aria-label="' + esc(fill(t('security.walletAria'), { tier: tier.label })) + '">' +
+      esc(t('security.walletReminder')) + '</span>';
   }
   function sourceLinks(data, country, t, lang) {
     var meta = data.meta || {};
@@ -267,6 +303,95 @@
     return '<p class="sec-summary">' + esc(fill(t('security.summaryPrefix') + t(template), vars)) + '</p>';
   }
 
+  /* Verbatim official sentences that named this city. Links are the human-
+   * facing web pages; the update time is taken only from sourceStatus, and is
+   * omitted entirely when the source has no lastUpdated field. */
+  function mentionEvidenceList(theft, cityKey, t) {
+    var mentions = namedMentions(theft, cityKey);
+    if (!mentions.length) return '';
+    var iso = String(cityKey).split(':')[0];
+    var status = (theft && theft.sourceStatus && theft.sourceStatus[iso]) || {};
+    var html = '<ul class="sec-mentions-list">';
+    mentions.forEach(function (m) {
+      var name = esc(t('security.' + m.source));
+      var link = m.sourceUrl
+        ? '<a href="' + esc(m.sourceUrl) + '" target="_blank" rel="noopener">' + name + '</a>'
+        : name;
+      var src = status[m.source] || {};
+      var updated = src.lastUpdated
+        ? ' · ' + esc(t('security.sourceUpdated')) + ': ' + esc(src.lastUpdated) : '';
+      html += '<li>' + link + ' <q class="sec-original">' + esc(m.sentence) + '</q>' + updated + '</li>';
+    });
+    return html + '</ul>';
+  }
+
+  /* "Main concern" is the highest of the three scores; ties keep the
+   * terrorism -> protest -> theft order. Theft shows its tier name, not a
+   * fabricated city-level number. */
+  function mainConcern(city, t, theft, cityKey) {
+    var candidates = [
+      { key: 'terrorism', n: scoreOf(city.terrorism && city.terrorism.score) },
+      { key: 'unrest', n: scoreOf(city.unrest && city.unrest.score) },
+      { key: 'theft', n: scoreOf(city.theft && city.theft.score) }
+    ];
+    var best = candidates[0];
+    for (var i = 1; i < candidates.length; i++) {
+      if (candidates[i].n > best.n) best = candidates[i];
+    }
+    var item;
+    if (best.key === 'theft') {
+      item = fill(t('security.concernTheft'), { tier: theftTier(cityKey, city, theft, t).label });
+    } else {
+      var k = best.key === 'terrorism' ? 'security.concernTerror' : 'security.concernProtest';
+      item = fill(t(k), { n: best.n });
+    }
+    return fill(t('security.mainConcern'), { item: item });
+  }
+  function mainConcernLine(city, t, theft, cityKey) {
+    if (!city) return '';
+    return '<div class="sec-main-concern" data-security-concern="1">' +
+      esc(mainConcern(city, t, theft, cityKey)) + '</div>';
+  }
+
+  /* Country-page top notice (once, before the city list). Each source gets a
+   * human-facing link plus its verbatim English sentence. */
+  function renderCountryTheftNotice(theft, iso, t) {
+    var rows = (theft && theft.countries && theft.countries[iso]) || [];
+    if (!rows.length) return '';
+    var html = '<div class="sec-country-theft-notice" data-security-theft-notice="1">' +
+      '<div class="sec-theft-notice-title">' + esc(t('security.officialTheftNotice')) + '</div>' +
+      '<ul class="sec-theft-notice-list">';
+    rows.forEach(function (m) {
+      var name = esc(t('security.' + m.source));
+      var link = m.sourceUrl
+        ? '<a href="' + esc(m.sourceUrl) + '" target="_blank" rel="noopener">' + name + '</a>'
+        : name;
+      html += '<li>' + link + ' <q class="sec-original">' + esc(m.sentence) + '</q></li>';
+    });
+    html += '</ul><p class="sec-theft-notice-tip">' + esc(t('security.officialTheftTip')) + '</p></div>';
+    return html;
+  }
+
+  /* app.js owns the weather badge. We only prefix its localized text once,
+   * marking the node with a data attribute so a re-render / sea:updated never
+   * produces a doubled "Weather · Weather · " prefix. */
+  function applyWeatherBadge(badge, t) {
+    if (!badge || typeof badge.getAttribute !== 'function') return false;
+    if (badge.getAttribute('data-security-weather')) return false;
+    var nodes = badge.childNodes || [];
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType === 3 && String(n.nodeValue || '').trim()) {
+        var level = String(n.nodeValue).trim();
+        n.nodeValue = t('security.weatherPrefix') + level;
+        badge.setAttribute('data-security-weather', '1');
+        badge.setAttribute('aria-label', fill(t('security.weatherAria'), { level: level }));
+        return true;
+      }
+    }
+    return false;
+  }
+
   function countryOverallDetail(data, iso, t, lang) {
     var o = data.countries[iso].overall;
     var s = scoreOf(o.score);
@@ -325,7 +450,7 @@
     return html + '</div>';
   }
 
-  function cityPartDetail(data, key, part, t, lang) {
+  function cityPartDetail(data, key, part, t, lang, theft) {
     var city = data.cities[key];
     var node = city[part];
     var iso = city.country;
@@ -356,6 +481,12 @@
       '<a href="' + esc(fcdoUrl) + '" target="_blank" rel="noopener">' + esc(t('security.fcdo')) + '</a>' +
       ' · ' + esc(t('security.sourceUpdated')) + ': ' + esc(latestOverallUpdated(data, iso, lang)) + '</p>';
     if (part === 'theft') {
+      var tier = theftTier(key, city, theft, t);
+      if (tier.id === 'high') {
+        html += '<div class="sec-mentions"><div class="sec-mentions-title">' +
+          esc(t('security.theftEvidence')) + '</div>' +
+          mentionEvidenceList(theft, key, t) + '</div>';
+      }
       html += summaryLine(t, 'security.summaryCityTheft', {
         ns: num(node.nationalScore), estimate: t('security.estimateNote'),
         n: s, level: t('security.level.' + s)
@@ -390,24 +521,27 @@
       detailBox(overallSummary, countryOverallDetail(data, iso, t, lang), 'sec-overall-box') +
       rows + sourceLinks(data, country, t, lang) + '</div></section>';
   }
-  function renderCityPanel(data, key, t, lang) {
+  function renderCityPanel(data, key, t, lang, theft) {
     lang = lang || 'en';
     var city = data.cities && data.cities[key];
     if (!city) return '';
     var parts = { terrorism: city.terrorism.score, unrest: city.unrest.score, theft: city.theft.score };
+    var tier = theftTier(key, city, theft, t);
     var overallSummary = '<div class="sec-overall"><b>' + esc(t('security.overall')) + '</b>' +
       badge(city.overall.score, t) + flags(t, city, true) + '</div>';
     var rows = scoreRows(parts, t, function (part) {
-      return cityPartDetail(data, key, part, t, lang);
-    });
+      return cityPartDetail(data, key, part, t, lang, theft);
+    }, function () { return tier; });
     return '<div class="city-security" data-security-city="' + esc(key) + '">' +
       '<div class="sec-city-head">' + esc(t('security.citySafety')) + '</div>' +
+      mainConcernLine(city, t, theft, key) +
       detailBox(overallSummary, cityOverallDetail(data, key, t, lang), 'sec-overall-box') +
       rows + '</div>';
   }
   /* security-ui:pure:end */
 
   var DATA = null;
+  var THEFT = null;
   function lang() {
     return (root.SEA_APP && root.SEA_APP.lang) ||
       (document.documentElement && document.documentElement.getAttribute('lang')) || 'zh';
@@ -421,12 +555,21 @@
     var iso = ISO_BY_SITE[document.body.getAttribute('data-country')];
     if (!iso) return;
     // app.js rebuilds #main on language change; drop any panels from a prior pass.
-    Array.prototype.forEach.call(main.querySelectorAll('[data-security-country],[data-security-city],[data-security-mini],[data-security-wallet]'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(main.querySelectorAll(
+      '[data-security-country],[data-security-city],[data-security-mini],[data-security-wallet],[data-security-concern],[data-security-theft-notice]'
+    ), function (n) { n.remove(); });
     var country = DATA.countries && DATA.countries[iso];
     if (country) {
       var box = document.createElement('div');
       box.innerHTML = renderCountryPanel(DATA, iso, tr, lang());
       if (box.firstChild) main.appendChild(box.firstChild);
+    }
+    // One country-level notice, at the very top of the main area, before the city list.
+    var notice = renderCountryTheftNotice(THEFT, iso, tr);
+    if (notice) {
+      var nbox = document.createElement('div');
+      nbox.innerHTML = notice;
+      if (nbox.firstChild) main.insertBefore(nbox.firstChild, main.firstChild);
     }
     Array.prototype.forEach.call(main.querySelectorAll('.city-row[data-city]'), function (row) {
       var key = iso + ':' + row.getAttribute('data-city');
@@ -435,31 +578,69 @@
       var summary = row.querySelector('summary');
       if (summary) {
         var metrics = summary.querySelector('.city-metrics');
-        var icons = cityListIcons(city, tr);
+        var icons = cityListIcons(city, tr, THEFT, key);
         if (metrics) metrics.insertAdjacentHTML('beforebegin', icons);
         else summary.insertAdjacentHTML('beforeend', icons);
-        summary.insertAdjacentHTML('beforeend', walletTag(city, tr));
+        summary.insertAdjacentHTML('beforeend', walletTag(key, city, tr, THEFT));
       }
-      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr, lang()));
+      row.insertAdjacentHTML('beforeend', renderCityPanel(DATA, key, tr, lang(), THEFT));
+    });
+    // Weather badge belongs to app.js; only prefix it once (data-attribute marker).
+    Array.prototype.forEach.call(main.querySelectorAll('.city-row summary .badge'), function (b) {
+      applyWeatherBadge(b, tr);
     });
   }
 
-  function load() {
-    fetch('data/security.json', { cache: 'no-store' })
+  // Clicking the wallet tag reveals the official naming evidence: expand the
+  // city row and its theft details, then scroll the row into view.
+  function onWalletClick(e) {
+    var tag = e.target && e.target.closest ? e.target.closest('[data-security-wallet]') : null;
+    if (!tag) return;
+    e.preventDefault();
+    var row = tag.closest ? tag.closest('.city-row') : null;
+    if (!row) return;
+    row.open = true;
+    var theftRow = row.querySelector('.sec-row[data-part="theft"]');
+    if (theftRow) theftRow.open = true;
+    if (row.scrollIntoView) row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function loadJson(url) {
+    return fetch(url, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.meta && d.countries) { DATA = d; inject(); } })
-      .catch(function () { /* leave panels absent if the snapshot is unavailable */ });
+      .catch(function () { return null; });
+  }
+  function load() {
+    Promise.all([loadJson('data/security.json'), loadJson('data/theft-mentions.json')])
+      .then(function (res) {
+        if (res[0] && res[0].meta && res[0].countries) {
+          DATA = res[0];
+          THEFT = res[1]; // null on failure: page still renders, no tags / notice
+          inject();
+        }
+      });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
   else load();
-  if (root.addEventListener) root.addEventListener('sea:updated', function () { if (DATA) inject(); });
+  if (root.addEventListener) {
+    root.addEventListener('sea:updated', function () { if (DATA) inject(); });
+    root.addEventListener('click', onWalletClick);
+    root.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute &&
+          e.target.getAttribute('data-security-wallet')) onWalletClick(e);
+    });
+  }
 
   root.SEA_SECURITY = {
     load: load, inject: inject,
     renderCountryPanel: renderCountryPanel, renderCityPanel: renderCityPanel,
     sourceLinks: sourceLinks, scoreRows: scoreRows, flags: flags, badge: badge,
     cityListIcons: cityListIcons, walletTag: walletTag,
+    namedMentions: namedMentions, theftTier: theftTier,
+    mainConcern: mainConcern, mainConcernLine: mainConcernLine,
+    mentionEvidenceList: mentionEvidenceList,
+    renderCountryTheftNotice: renderCountryTheftNotice, applyWeatherBadge: applyWeatherBadge,
     countrySlug: countrySlug, sourceWebUrl: sourceWebUrl, licenceWebUrl: licenceWebUrl,
     slugify: slugify, unrestAnchor: unrestAnchor,
     countryOverallDetail: countryOverallDetail, countryPartDetail: countryPartDetail,

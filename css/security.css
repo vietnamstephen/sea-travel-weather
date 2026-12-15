@@ -50,16 +50,29 @@ details[open]>summary .sec-caret{transform:rotate(180deg)}
 .city-security .sec-scores{gap:5px;margin:6px 0}
 .city-security .sec-row{padding:6px 9px;background:var(--panel)}
 .city-security .sec-name{font-size:12px}
-/* city-list compact icons + wallet reminder, injected into each .city-row summary */
-.city-row summary .sec-mini-icons{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.city-row summary .sec-mini{display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:20px;height:20px;padding:0 3px;border-radius:6px;color:#fff;font-weight:800;line-height:1}
-.city-row summary .sec-mini-ico{font-size:11px;line-height:1}
-.city-row summary .sec-mini-num{font-size:10px;line-height:1}
-.city-row summary .sec-wallet{grid-column:1/-1;width:fit-content;max-width:100%;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--sub);font-size:11px;font-weight:700;white-space:nowrap}
-.city-row summary .sec-wallet-normal{background:#eef2f7;border-color:#dbe4f0;color:#475569}
-.city-row summary .sec-wallet-alert{background:#fff0e5;border-color:#f0b27a;color:#983b00}
-.city-row summary .sec-wallet-danger{background:#fdece9;border-color:#ef9a90;color:#a61e16}
-.city-row summary .sec-wallet-sep{opacity:.7}
+/* city-list short text labels + wallet tag, injected into each .city-row summary.
+   Each label never wraps itself; the icon row may flow onto a second line at 390px. */
+.city-row summary .sec-mini-icons{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;white-space:nowrap}
+.city-row summary .sec-mini{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;color:#fff;font-size:11px;font-weight:800;line-height:1;white-space:nowrap}
+/* terror/protest keep the 1-5 sec-lv colours; theft uses the three-tier scale. */
+.city-row summary .sec-theft-high,.sec-tier-high,.sec-wallet-high{background:#cf3f45}
+.city-row summary .sec-theft-typical,.sec-tier-typical,.sec-wallet-typical{background:#d39b16}
+.city-row summary .sec-theft-low,.sec-tier-low,.sec-wallet-low{background:#2e9e6b}
+.city-row summary .sec-wallet{display:inline-flex;align-items:center;width:fit-content;max-width:100%;padding:2px 8px;border:1px solid var(--line);border-radius:6px;color:#fff;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+/* theft tier word beside the numeric badge in the safety breakdown */
+.sec-tier{display:inline-flex;align-items:center;padding:1px 7px;border-radius:6px;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+/* main concern line, one line per city */
+.sec-main-concern{margin:6px 0 2px;font-size:12px;font-weight:800;color:var(--txt)}
+/* country-page official theft notice (top of main, before the city list) */
+.sec-country-theft-notice{margin-bottom:4px;padding:10px 12px;border:1px solid #f0c98a;border-radius:10px;background:#fff8ec}
+.sec-theft-notice-title{font-size:13px;font-weight:800;color:#7a4200;margin-bottom:5px}
+.sec-theft-notice-list{margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:var(--txt)}
+.sec-theft-notice-list a,.sec-mentions-list a{color:#1c4f9c;text-decoration:underline}
+.sec-theft-notice-tip{margin:7px 0 0;font-size:12px;font-weight:600;color:#7a4200}
+/* official naming evidence inside the theft breakdown */
+.sec-mentions{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.sec-mentions-title{font-size:12px;font-weight:800;color:var(--txt);margin-bottom:4px}
+.sec-mentions-list{margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:var(--txt)}
 @media (min-width:680px){
   .sec-scores{grid-template-columns:repeat(3,1fr)}
   .sec-row{flex-direction:column;align-items:flex-start}

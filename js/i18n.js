@@ -576,7 +576,24 @@
     "security.summaryCityOverall": ["国家底分 {base}，GDELT 修正 {corr}，综合 {n} 级（{level}）。", "National base {base}, GDELT correction {corr}, overall level {n} ({level}).", "Điểm nền quốc gia {base}, hiệu chỉnh GDELT {corr}, mức tổng hợp {n} ({level}).", "คะแนนพื้นฐานของประเทศ {base} การปรับแก้ GDELT {corr} ระดับรวม {n} ({level})", "Skor dasar nasional {base}, koreksi GDELT {corr}, tingkat keseluruhan {n} ({level})."],
     "security.summaryCityPart": ["该项国家分 {ns}，{adj}；事件 抗议 {p}、骚乱 {r}、暴力 {v}、合计 {tot}；本项 {n} 级（{level}）。", "National score {ns}, {adj}; events protest {p}, riot {r}, violence {v}, total {tot}; this item level {n} ({level}).", "Điểm quốc gia {ns}, {adj}; sự kiện biểu tình {p}, bạo loạn {r}, bạo lực {v}, tổng {tot}; mục này mức {n} ({level}).", "คะแนนระดับประเทศ {ns} {adj} เหตุการณ์ประท้วง {p} จลาจล {r} ความรุนแรง {v} รวม {tot} รายการนี้ระดับ {n} ({level})", "Skor nasional {ns}, {adj}; peristiwa protes {p}, kerusuhan {r}, kekerasan {v}, total {tot}; item ini tingkat {n} ({level})."],
     "security.summaryCityTheft": ["该项国家分 {ns}，{estimate}，本项 {n} 级（{level}）。", "National score {ns}, {estimate}, this item level {n} ({level}).", "Điểm quốc gia {ns}, {estimate}, mục này mức {n} ({level}).", "คะแนนระดับประเทศ {ns} {estimate} รายการนี้ระดับ {n} ({level})", "Skor nasional {ns}, {estimate}, item ini tingkat {n} ({level})."],
-    "security.sampleWindow": ["抽样时段", "Sample window", "Khoảng thời gian lấy mẫu", "ช่วงเวลาสุ่มตัวอย่าง", "Jendela sampel"]
+    "security.sampleWindow": ["抽样时段", "Sample window", "Khoảng thời gian lấy mẫu", "ช่วงเวลาสุ่มตัวอย่าง", "Jendela sampel"],
+    "security.tierHigh": ["高发", "High", "Cao", "สูง", "Tinggi"],
+    "security.tierTypical": ["一般", "Typical", "Thông thường", "ปานกลาง", "Umum"],
+    "security.tierLow": ["较少", "Low", "Thấp", "น้อย", "Rendah"],
+    "security.shortTerror": ["恐袭", "Terror", "Khủng bố", "ก่อการร้าย", "Teror"],
+    "security.shortProtest": ["游行", "Protest", "Biểu tình", "ประท้วง", "Protes"],
+    "security.shortTheft": ["盗抢", "Theft", "Trộm cắp", "การโจรกรรม", "Pencurian"],
+    "security.miniTheftAria": ["{name}：{tier}", "{name}: {tier}", "{name}: {tier}", "{name}: {tier}", "{name}: {tier}"],
+    "security.walletAria": ["查看盗抢点名依据：{tier}", "View theft naming evidence: {tier}", "Xem bằng chứng trộm cắp: {tier}", "ดูหลักฐานการโจรกรรม: {tier}", "Lihat bukti pencurian: {tier}"],
+    "security.theftEvidence": ["点名依据", "Naming evidence", "Bằng chứng được nêu tên", "หลักฐานการระบุชื่อ", "Bukti penyebutan nama"],
+    "security.mainConcern": ["主要注意：{item}", "Main concern: {item}", "Lưu ý chính: {item}", "ข้อควรระวังหลัก: {item}", "Perhatian utama: {item}"],
+    "security.concernTerror": ["恐袭（{n}）", "Terror ({n})", "Khủng bố ({n})", "ก่อการร้าย ({n})", "Teror ({n})"],
+    "security.concernProtest": ["游行（{n}）", "Protest ({n})", "Biểu tình ({n})", "ประท้วง ({n})", "Protes ({n})"],
+    "security.concernTheft": ["盗抢（{tier}）", "Theft ({tier})", "Trộm cắp ({tier})", "โจรกรรม ({tier})", "Pencurian ({tier})"],
+    "security.officialTheftNotice": ["官方财物安全提示", "Official belongings-safety notice", "Thông báo an toàn tài sản chính thức", "ประกาศความปลอดภัยทรัพย์สินทางการ", "Pemberitahuan keamanan barang resmi"],
+    "security.officialTheftTip": ["官方提示：请保管好财物，谨防扒窃、抢包。摘要，以原文为准", "Official tip: keep your belongings safe and beware of pickpockets and bag snatching.", "Lời khuyên chính thức: giữ tài sản an toàn, đề phòng trộm cắp và giật túi.", "คำแนะนำทางการ: ดูแลทรัพย์สินให้ปลอดภัย ระวังลักขโมยและปล้นกระเป๋า", "Tips resmi: jaga barang bawaan Anda, waspadai copet dan perampokan tas."],
+    "security.weatherPrefix": ["天气·", "Weather · ", "Thời tiết · ", "สภาพอากาศ · ", "Cuaca · "],
+    "security.weatherAria": ["天气风险：{level}", "Weather risk: {level}", "Rủi ro thời tiết: {level}", "ความเสี่ยงสภาพอากาศ: {level}", "Risiko cuaca: {level}"]
   });
   var ORDER = { zh: 0, en: 1, vi: 2, th: 3, id: 4 };
 

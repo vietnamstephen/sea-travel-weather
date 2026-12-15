@@ -26,6 +26,7 @@ const FULL = loadI18n('js/i18n.js');
 const ZH = loadI18n('js/i18n-zh.js');
 const LANGS = ['zh', 'en', 'vi', 'th', 'id'];
 const DATA = JSON.parse(read('data/security.json'));
+const MENTIONS = JSON.parse(read('data/theft-mentions.json'));
 const t = (k) => FULL.t(k, 'en');
 
 test('all security i18n keys exist in five languages and in the zh-only pack', () => {
@@ -133,8 +134,9 @@ test('city panel renders overall, three subscores and per-city flags', () => {
   assert.equal(F.renderCityPanel(DATA, 'XX:missing', t), '');
 });
 
-test('runtime loads the snapshot and re-injects after app.js re-render', () => {
-  assert.ok(SRC.includes("fetch('data/security.json'"));
+test('runtime loads both snapshots and re-injects after app.js re-render', () => {
+  assert.ok(SRC.includes("loadJson('data/security.json')"));
+  assert.ok(SRC.includes("loadJson('data/theft-mentions.json')"));
   assert.ok(SRC.includes("'sea:updated'"));
   assert.ok(!SRC.includes('SEA_RISK'), 'must not depend on js/risk.js');
   for (const f of ['vn', 'th', 'my', 'sg', 'id', 'ph']) {
@@ -145,52 +147,78 @@ test('runtime loads the snapshot and re-injects after app.js re-render', () => {
     assert.ok(html.includes('css/security.css'), `${f}.html missing security.css`);
     assert.ok(html.includes('js/security.js'), `${f}.html missing security.js`);
   }
-  assert.ok(SRC.includes('cityListIcons(city, tr)'), 'city list icons must be injected into city rows');
-  assert.ok(SRC.includes('walletTag(city, tr)'), 'wallet reminder must be injected into city rows');
+  assert.ok(SRC.includes('cityListIcons(city, tr, THEFT, key)'), 'short labels injected into city rows');
+  assert.ok(SRC.includes('walletTag(key, city, tr, THEFT)'), 'named-only wallet tag injected into city rows');
   assert.ok(SRC.includes('[data-security-wallet]'), 're-inject must clear old wallet tags');
+  assert.ok(SRC.includes('[data-security-theft-notice]'), 're-inject must clear the old country notice');
+  assert.ok(SRC.includes('renderCountryTheftNotice(THEFT, iso, tr)'), 'country top notice is rendered');
+  assert.ok(SRC.includes("main.insertBefore(nbox.firstChild, main.firstChild)"), 'notice goes to top of main');
 });
 
-test('city list renders three level-coloured icons with localized aria-labels', () => {
-  const city = DATA.cities['VN:hanoi'];
-  const html = F.cityListIcons(city, t);
-  assert.equal((html.match(/class="sec-mini sec-lv/g) || []).length, 3);
+test('city list renders three short text labels with full aria-labels', () => {
+  const city = DATA.cities['ID:bali'];
+  const html = F.cityListIcons(city, t, MENTIONS, 'ID:bali');
+  assert.equal((html.match(/class="sec-mini /g) || []).length, 3);
   assert.equal((html.match(/role="img"/g) || []).length, 3);
   assert.ok(html.includes('data-security-mini'));
+  assert.doesNotMatch(html, /🚨|📣|👛/, 'icons replaced by text labels');
+  assert.match(html, /class="sec-mini sec-lv\d"[^>]*>Terror \d/);
+  assert.match(html, /class="sec-mini sec-lv\d"[^>]*>Protest \d/);
+  assert.match(html, /class="sec-mini sec-theft-high"[^>]*>Theft·High/);
   for (const key of F.KEYS) {
-    const score = city[key].score;
-    assert.match(html, new RegExp('sec-mini sec-lv' + score + '" role="img"'));
-    const aria = t('security.miniAria')
-      .replace('{name}', t('security.' + key))
-      .replace('{n}', String(score))
-      .replace('{level}', t('security.level.' + score));
+    const s = city[key].score;
+    const aria = key === 'theft'
+      ? t('security.miniTheftAria')
+        .replace('{name}', t('security.theft')).replace('{tier}', t('security.tierHigh'))
+      : t('security.miniAria').replace('{name}', t('security.' + key))
+        .replace('{n}', String(s)).replace('{level}', t('security.level.' + s));
     assert.ok(html.includes('aria-label="' + F.esc(aria) + '"'), `missing aria-label for ${key}`);
   }
-  const zh = F.cityListIcons(city, (k) => FULL.t(k, 'zh'));
-  assert.ok(zh.includes(F.esc(FULL.t('security.terrorism', 'zh'))), 'aria-label must be localized');
-  assert.ok(!zh.includes('Terrorism'), 'English label leaked into zh aria-label');
+  const zh = F.cityListIcons(city, (k) => FULL.t(k, 'zh'), MENTIONS, 'ID:bali');
+  assert.ok(zh.includes(F.esc(FULL.t('security.shortTerror', 'zh'))), 'zh short label');
+  assert.ok(zh.includes('盗抢·高发'));
+  assert.ok(!zh.includes('Terror'), 'English label leaked into zh');
 });
 
-test('wallet reminder colour follows theft level: 1 normal, 2 orange, >=3 red', () => {
-  const reminder = (n) => F.walletTag({ theft: { score: n } }, t);
-  assert.match(reminder(1), /class="sec-wallet sec-wallet-normal"/);
-  assert.doesNotMatch(reminder(1), /sec-wallet-alert|sec-wallet-danger/);
-  assert.match(reminder(2), /class="sec-wallet sec-wallet-alert"/);
-  assert.match(reminder(3), /class="sec-wallet sec-wallet-danger"/);
-  assert.match(reminder(5), /class="sec-wallet sec-wallet-danger"/);
-  const wallet = reminder(2);
-  assert.ok(wallet.includes(t('security.walletReminder')));
-  assert.ok(wallet.includes(t('security.countryEstimate')), 'wallet copy must state country-level estimate');
-  assert.ok(wallet.includes('data-security-wallet'));
+test('theft short label shows the tier for typical and low cities too', () => {
+  const typical = F.cityListIcons(DATA.cities['TH:bangkok'], t, MENTIONS, 'TH:bangkok');
+  assert.match(typical, /sec-theft-typical"[^>]*>Theft·Typical/);
+  const low = F.cityListIcons(DATA.cities['VN:hanoi'], t, MENTIONS, 'VN:hanoi');
+  assert.match(low, /sec-theft-low"[^>]*>Theft·Low/);
+  const zh = F.cityListIcons(DATA.cities['VN:hanoi'], (k) => FULL.t(k, 'zh'), MENTIONS, 'VN:hanoi');
+  assert.match(zh, /盗抢·较少/);
+});
+
+test('wallet tag appears only for officially named cities', () => {
+  assert.equal(F.walletTag('VN:hanoi', DATA.cities['VN:hanoi'], t, MENTIONS), '', 'unnamed low city');
+  assert.equal(F.walletTag('TH:bangkok', DATA.cities['TH:bangkok'], t, MENTIONS), '', 'unnamed typical city');
+  const bali = F.walletTag('ID:bali', DATA.cities['ID:bali'], t, MENTIONS);
+  assert.match(bali, /class="sec-wallet sec-wallet-high"/);
+  assert.match(bali, /data-security-wallet="1"/);
+  assert.ok(bali.includes(t('security.walletReminder')));
+  assert.doesNotMatch(bali, /Country-level estimate/, 'named tag carries no national-estimate label');
+  assert.doesNotMatch(bali, /<button|<a /, 'no button or link inside the summary tag');
+  assert.match(F.walletTag('PH:manila', DATA.cities['PH:manila'], t, MENTIONS), /sec-wallet-high/);
+  assert.equal(F.walletTag('ID:bali', DATA.cities['ID:bali'], t, null), '', 'no tag when snapshot failed');
 });
 
 test('security i18n keys are complete in five languages for the new city-list copy', () => {
-  for (const key of ['security.walletReminder', 'security.miniAria']) {
-    assert.equal(FULL.dict[key].length, 5, `${key} must have five translations`);
-    for (const v of FULL.dict[key]) assert.ok(typeof v === 'string' && v.trim());
+  const keys = ['security.walletReminder', 'security.miniAria', 'security.tierHigh',
+    'security.tierTypical', 'security.tierLow', 'security.shortTerror',
+    'security.shortProtest', 'security.shortTheft', 'security.miniTheftAria',
+    'security.walletAria', 'security.theftEvidence', 'security.mainConcern',
+    'security.concernTerror', 'security.concernProtest', 'security.concernTheft',
+    'security.officialTheftNotice', 'security.officialTheftTip',
+    'security.weatherPrefix', 'security.weatherAria'];
+  for (const key of keys) {
+    assert.equal(FULL.dict[key] && FULL.dict[key].length, 5, `${key} must have five translations`);
+    for (const v of FULL.dict[key]) assert.ok(typeof v === 'string' && v.trim(), `${key} empty`);
     assert.equal(ZH.dict[key] && ZH.dict[key][0], FULL.dict[key][0], `${key} zh mismatch`);
   }
   assert.match(FULL.t('security.walletReminder', 'zh'), /小心钱包/);
   assert.match(FULL.t('security.walletReminder', 'en'), /wallet/i);
+  assert.match(FULL.t('security.officialTheftTip', 'zh'), /摘要，以原文为准/);
+  assert.doesNotMatch(FULL.t('security.officialTheftTip', 'en'), /摘要/);
 });
 
 test('FCDO OGL attribution keeps the English original sentence on every language page', () => {
@@ -228,59 +256,46 @@ test('GDELT slot stamp is localized in every language', () => {
   assert.match(F.renderCountryPanel(DATA, 'VN', t, 'en'), /Dec 14, 2026/);
 });
 
-test('css keeps new city labels and short security labels on one line at 390px', () => {
+test('css keeps short labels and the wallet tag on one line at 390px', () => {
   const css = read('css/security.css');
   assert.match(css, /\.city-row summary \.sec-mini-icons[^}]*white-space:nowrap/);
+  assert.match(css, /\.city-row summary \.sec-mini[^}]*white-space:nowrap/);
   assert.match(css, /\.city-row summary \.sec-wallet[^}]*white-space:nowrap/);
   assert.match(css, /\.sec-row \.sec-name[^}]*white-space:nowrap/);
-  assert.match(css, /\.sec-wallet-normal/);
-  assert.match(css, /\.sec-wallet-alert/);
-  assert.match(css, /\.sec-wallet-danger/);
+  assert.match(css, /\.sec-tier[^}]*white-space:nowrap/);
+  assert.doesNotMatch(css, /sec-wallet-normal|sec-wallet-alert|sec-wallet-danger/,
+    'old wallet-tone colour rules must be gone');
 });
 
-/* RISK-02: the JS token (sec-wallet-<tone>) and the CSS selector must be the
- * same string, otherwise the theft=2 label never turns orange. This test
- * parses the stylesheet and checks the resolved background colour for each
- * tone, not just that a class name appears somewhere. */
-test('wallet tone classes resolve to matching CSS rules with three distinct backgrounds', () => {
+/* The JS tier token (sec-<kind>-<tier>) and the CSS selector must agree, with
+ * high=red, typical=orange/yellow, low=green in all three render contexts. */
+test('theft tier classes resolve to three distinct CSS backgrounds red/orange/green', () => {
   const css = read('css/security.css');
-
-  // Class emitted by walletTag() for a given theft score.
-  const emittedClass = (n) => {
-    const m = /class="sec-wallet (sec-wallet-[a-z]+)"/.exec(F.walletTag({ theft: { score: n } }, t));
-    assert.ok(m, `walletTag(${n}) must emit exactly one sec-wallet-<tone> class`);
-    return m[1];
-  };
-
-  // Background colour declared for a CSS class (scoped to its own rule block).
-  const declaredBg = (cls) => {
-    const re = new RegExp('\\.' + cls + '\\s*\\{[^}]*?background:\\s*(#[0-9a-fA-F]{3,8}|[a-zA-Z][a-zA-Z0-9-]*)\\b[^}]*\\}');
+  const bg = (cls) => {
+    const re = new RegExp('\\.' + cls + '[^{]*\\{[^}]*?background:\\s*(#[0-9a-fA-F]{6})', 'i');
     const m = re.exec(css);
-    assert.ok(m, `CSS must define a background colour for .${cls}`);
+    assert.ok(m, `CSS must define a background for .${cls}`);
     return m[1].toLowerCase();
   };
-
-  const cls1 = emittedClass(1);
-  const cls2 = emittedClass(2);
-  const cls3 = emittedClass(3);
-  assert.equal(cls1, 'sec-wallet-normal');
-  assert.equal(cls2, 'sec-wallet-alert');
-  assert.equal(cls3, 'sec-wallet-danger');
-  assert.equal(emittedClass(5), 'sec-wallet-danger', 'theft >= 3 shares the red danger tone');
-
-  // Each emitted class has a real, distinct colour — not merely a matching name.
-  const bg1 = declaredBg(cls1);
-  const bg2 = declaredBg(cls2);
-  const bg3 = declaredBg(cls3);
-  assert.equal(new Set([bg1, bg2, bg3]).size, 3,
-    `three wallet tones must have distinct backgrounds, got ${bg1} / ${bg2} / ${bg3}`);
-
-  // Semantics: normal is neutral grey, alert is orange, danger is red.
-  // Orange has a much higher green channel than the red danger tone.
+  const expected = { high: '#cf3f45', typical: '#d39b16', low: '#2e9e6b' };
+  const emitted = {
+    'ID:bali': 'high', 'TH:bangkok': 'typical', 'VN:hanoi': 'low'
+  };
+  for (const [key, tier] of Object.entries(emitted)) {
+    const m = new RegExp('sec-mini sec-theft-(high|typical|low)').exec(
+      F.cityListIcons(DATA.cities[key], t, MENTIONS, key));
+    assert.ok(m, `${key} short label must carry a tier class`);
+    assert.equal(m[1], tier);
+    for (const kind of ['sec-theft', 'sec-tier', 'sec-wallet']) {
+      assert.equal(bg(kind + '-' + tier), expected[tier], `${kind}-${tier} background`);
+    }
+  }
+  assert.equal(new Set(Object.values(expected)).size, 3);
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const [, gAlert] = rgb(bg2);
-  const [, gDanger] = rgb(bg3);
-  assert.ok(gAlert > gDanger, `alert (${bg2}) should read orange, danger (${bg3}) red`);
+  assert.ok(rgb(expected.typical)[1] > rgb(expected.high)[1], 'typical reads orange, high red');
+  assert.ok(rgb(expected.low)[0] < rgb(expected.typical)[0], 'low reads green, typical orange');
+  const wallet = F.walletTag('ID:bali', DATA.cities['ID:bali'], t, MENTIONS);
+  assert.match(wallet, /class="sec-wallet sec-wallet-high"/);
 });
 
 /* YETU-LINK-01 commit 2: every score row is an expandable, keyboard-usable
@@ -384,4 +399,107 @@ test('CSS keeps summary short labels and caret on one line at 390px', () => {
   assert.match(css, /\.sec-row>summary\s*\{[^}]*display:flex[^}]*\}/);
   assert.match(css, /\.sec-caret\s*\{[^}]*white-space:nowrap/);
   assert.match(css, /\.sec-detail-score\s*\{[^}]*white-space:nowrap/);
+});
+
+/* ---- YETU-LINK-01 WB4: tiers, main concern, notice, weather badge ---- */
+
+test('theftTier: named = high, nationalScore 2 = typical, 1 = low, missing data still estimates', () => {
+  assert.equal(F.theftTier('ID:bali', DATA.cities['ID:bali'], MENTIONS, t).id, 'high');
+  assert.equal(F.theftTier('PH:cebu', DATA.cities['PH:cebu'], MENTIONS, t).estimate, false);
+  const typical = F.theftTier('TH:bangkok', DATA.cities['TH:bangkok'], MENTIONS, t);
+  assert.equal(typical.id, 'typical');
+  assert.equal(typical.estimate, true);
+  assert.equal(typical.label, t('security.tierTypical'));
+  const low = F.theftTier('VN:hanoi', DATA.cities['VN:hanoi'], MENTIONS, t);
+  assert.equal(low.id, 'low');
+  assert.equal(low.estimate, true);
+  assert.equal(F.theftTier('ID:bali', DATA.cities['ID:bali'], null, t).id, 'typical');
+  assert.equal(F.theftTier('VN:hanoi', DATA.cities['VN:hanoi'], null, t).id, 'low');
+});
+
+test('named theft row keeps its numeric badge and shows the tier word; estimate only on estimates', () => {
+  const bali = F.renderCityPanel(DATA, 'ID:bali', t, 'en', MENTIONS);
+  assert.match(bali, /data-part="theft"/);
+  assert.match(bali, /sec-tier-high/);
+  assert.ok(bali.includes(F.esc(t('security.tierHigh'))));
+  assert.match(bali, /class="sec-badge sec-lv\d"/, 'numeric badge retained');
+  assert.match(bali, /sec-mentions-list/, 'named city shows the naming evidence');
+  const hanoi = F.renderCityPanel(DATA, 'VN:hanoi', t, 'en', MENTIONS);
+  assert.match(hanoi, /sec-tier-low/);
+  assert.doesNotMatch(hanoi, /sec-mentions-list/, 'unnamed city shows no naming evidence');
+  assert.equal((hanoi.match(/Country-level estimate/g) || []).length, 1);
+});
+
+test('main concern picks the highest score and breaks ties terror > protest > theft', () => {
+  const city = (a, b, c) => ({ terrorism: { score: a }, unrest: { score: b }, theft: { score: c, nationalScore: 1 } });
+  assert.equal(F.mainConcern(city(3, 4, 5), t, MENTIONS, 'X:a'), 'Main concern: Theft (Low)');
+  assert.equal(F.mainConcern(city(5, 3, 2), t, MENTIONS, 'X:a'), 'Main concern: Terror (5)');
+  assert.equal(F.mainConcern(city(2, 4, 3), t, MENTIONS, 'X:a'), 'Main concern: Protest (4)');
+  // ties: earlier item wins
+  assert.equal(F.mainConcern(city(4, 4, 2), t, MENTIONS, 'X:a'), 'Main concern: Terror (4)');
+  assert.equal(F.mainConcern(city(2, 4, 4), t, MENTIONS, 'X:a'), 'Main concern: Protest (4)');
+  assert.equal(F.mainConcern(city(4, 4, 4), t, MENTIONS, 'X:a'), 'Main concern: Terror (4)');
+  const zhCity = DATA.cities['VN:hanoi'];
+  assert.match(F.mainConcernLine(zhCity, (k) => FULL.t(k, 'zh'), MENTIONS, 'VN:hanoi'),
+    /主要注意：恐袭（2）/);
+});
+
+test('country notice renders once per supported country and is empty otherwise', () => {
+  const notice = F.renderCountryTheftNotice(MENTIONS, 'TH', t);
+  assert.equal((notice.match(/data-security-theft-notice="1"/g) || []).length, 1);
+  assert.match(notice, /Official belongings-safety notice/);
+  assert.match(notice, /<q class="sec-original">carry your valuables and cash securely[^<]*<\/q>/);
+  assert.match(notice, /<q class="sec-original">Petty crime, such as purse snatching[^<]*<\/q>/);
+  assert.match(notice, /Official tip: keep your belongings safe/);
+  assert.equal(F.renderCountryTheftNotice(MENTIONS, 'XX', t), '');
+  assert.equal(F.renderCountryTheftNotice(null, 'TH', t), '', 'no notice when snapshot failed');
+  const zh = F.renderCountryTheftNotice(MENTIONS, 'TH', (k) => FULL.t(k, 'zh'));
+  assert.match(zh, /摘要，以原文为准/);
+});
+
+test('naming evidence links are human-facing and carry the full verbatim sentence', () => {
+  const bali = F.mentionEvidenceList(MENTIONS, 'ID:bali', t);
+  assert.match(bali, /href="https:\/\/www\.gov\.uk\/foreign-travel-advice\/indonesia\/safety-and-security#protecting-your-belongings"/);
+  assert.match(bali, /href="https:\/\/travel\.gc\.ca\/destinations\/indonesia"/);
+  assert.ok(bali.includes(F.esc('There are often reports of bag-snatching in Bali.')));
+  assert.ok(bali.includes('December 2026'), 'canada lastUpdated shown');
+  assert.equal(F.mentionEvidenceList(MENTIONS, 'VN:hanoi', t), '');
+  for (const re of [/\/api\//, /\.json/, /\.xml/, /\/_res\/rss\//]) {
+    assert.doesNotMatch(bali, re, `evidence leaked ${re}`);
+  }
+});
+
+function fakeBadge(text) {
+  return {
+    attrs: {},
+    childNodes: [{ nodeType: 3, nodeValue: text }],
+    getAttribute(k) { return this.attrs[k] || null; },
+    setAttribute(k, v) { this.attrs[k] = v; }
+  };
+}
+
+test('weather badge is prefixed exactly once and gets a localized aria-label', () => {
+  const badge = fakeBadge('留意');
+  assert.equal(F.applyWeatherBadge(badge, t), true);
+  assert.equal(badge.childNodes[0].nodeValue, 'Weather · 留意');
+  assert.equal(badge.getAttribute('data-security-weather'), '1');
+  assert.equal(badge.getAttribute('aria-label'), 'Weather risk: 留意');
+  assert.equal(F.applyWeatherBadge(badge, t), false, 'second call is a no-op');
+  assert.equal(F.applyWeatherBadge(badge, t), false, 'third call is a no-op');
+  assert.equal(badge.childNodes[0].nodeValue, 'Weather · 留意', 'never Weather · Weather ·');
+  const zh = fakeBadge('警告');
+  F.applyWeatherBadge(zh, (k) => FULL.t(k, 'zh'));
+  assert.equal(zh.childNodes[0].nodeValue, '天气·警告');
+  assert.equal(zh.getAttribute('aria-label'), '天气风险：警告');
+});
+
+test('rendered notice and evidence hrefs stay human-facing in every language', () => {
+  const banned = [/\/api\//, /\.json/, /\.xml/, /\/_res\/rss\//,
+    /data\.international\.gc\.ca/, /data\.gdeltproject\.org/];
+  for (const lang of LANGS) {
+    const tr = (k) => FULL.t(k, lang);
+    const html = F.renderCountryTheftNotice(MENTIONS, 'VN', tr) +
+      F.renderCityPanel(DATA, 'ID:bali', tr, lang, MENTIONS);
+    for (const re of banned) assert.doesNotMatch(html, re, `${lang} leaked ${re}`);
+  }
 });

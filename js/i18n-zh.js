@@ -636,7 +636,24 @@
     "security.summaryCityOverall": ["国家底分 {base}，GDELT 修正 {corr}，综合 {n} 级（{level}）。"],
     "security.summaryCityPart": ["该项国家分 {ns}，{adj}；事件 抗议 {p}、骚乱 {r}、暴力 {v}、合计 {tot}；本项 {n} 级（{level}）。"],
     "security.summaryCityTheft": ["该项国家分 {ns}，{estimate}，本项 {n} 级（{level}）。"],
-    "security.sampleWindow": ["抽样时段"]
+    "security.sampleWindow": ["抽样时段"],
+    "security.tierHigh": ["高发"],
+    "security.tierTypical": ["一般"],
+    "security.tierLow": ["较少"],
+    "security.shortTerror": ["恐袭"],
+    "security.shortProtest": ["游行"],
+    "security.shortTheft": ["盗抢"],
+    "security.miniTheftAria": ["{name}：{tier}"],
+    "security.walletAria": ["查看盗抢点名依据：{tier}"],
+    "security.theftEvidence": ["点名依据"],
+    "security.mainConcern": ["主要注意：{item}"],
+    "security.concernTerror": ["恐袭（{n}）"],
+    "security.concernProtest": ["游行（{n}）"],
+    "security.concernTheft": ["盗抢（{tier}）"],
+    "security.officialTheftNotice": ["官方财物安全提示"],
+    "security.officialTheftTip": ["官方提示：请保管好财物，谨防扒窃、抢包。摘要，以原文为准"],
+    "security.weatherPrefix": ["天气·"],
+    "security.weatherAria": ["天气风险：{level}"]
   };
   var ORDER = { zh: 0, en: 1, vi: 2, th: 3, id: 4 };
   function t(key, lang) {
