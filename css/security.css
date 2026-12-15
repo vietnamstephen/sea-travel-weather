@@ -35,6 +35,7 @@ details[open]>summary .sec-caret{transform:rotate(180deg)}
 .sec-detail-score{font-weight:800;white-space:nowrap;color:var(--txt)}
 .sec-rule{margin:6px 0;font-size:11px;line-height:1.6;color:var(--sub)}
 .sec-rule-meta{margin:4px 0;font-size:11px;line-height:1.6;color:var(--muted)}
+.sec-floor-note{margin:6px 0;font-size:11px;line-height:1.6;font-weight:700;color:#8a4b00}
 .sec-summary{margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;font-weight:600;line-height:1.6;color:var(--txt)}
 .sec-sources{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
 .sec-sources h3,.sec-licenses h3{margin:0 0 8px;font-size:13px;color:var(--txt)}

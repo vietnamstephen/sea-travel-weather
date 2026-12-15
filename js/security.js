@@ -461,6 +461,15 @@
     return false;
   }
 
+  /* Shown only when the floor rule actually raised the composite. {item} is
+   * translated with the existing security.<name> keys. */
+  function floorNote(o, t, to) {
+    if (!o || !o.floorApplied) return '';
+    return '<p class="sec-floor-note">' + esc(fill(t('security.floorNote'), {
+      item: t('security.' + o.floorItem), max: num(o.floorMax), to: to
+    })) + '</p>';
+  }
+
   function countryOverallDetail(data, iso, t, lang, canada) {
     var o = data.countries[iso].overall;
     var s = scoreOf(o.score);
@@ -468,6 +477,7 @@
       esc(t('security.overall')) + ' · ' + esc(t('security.level.' + s)) + '</div>';
     html += officialSourceList(data, iso, t, lang, { canada: canada });
     html += '<p class="sec-rule">' + esc(t('security.overallRule')) + '</p>';
+    html += floorNote(o, t, s);
     html += '<p class="sec-rule-meta">' + esc(t('security.used')) + ': ' + num(o.used) + ' / ' + num(o.total) +
       (o.partial ? ' · ' + esc(t('security.partial')) : '') + '</p>';
     html += summaryLine(t, 'security.summaryOverall', {
@@ -514,6 +524,7 @@
       }).join(' · ') + '</p>';
     html += '<p class="sec-rule-meta">' + esc(t('security.nationalBase')) + ': ' + num(o.nationalBase) +
       ' · ' + esc(t('security.gdeltCorrection')) + ': ' + corrText + '</p>';
+    html += floorNote(o, t, s);
     html += officialSourceList(data, city.country, t, lang, { canada: canada });
     html += summaryLine(t, 'security.summaryCityOverall', {
       base: num(o.nationalBase), corr: corrText, n: s, level: t('security.level.' + s)

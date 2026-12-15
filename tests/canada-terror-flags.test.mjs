@@ -4,32 +4,68 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { refreshCanadaTerrorFlags, TERROR_BANDS } from '../scripts/refresh_canada_terror_flags.mjs';
+import { TERROR_BANDS as UPDATER_BANDS } from '../scripts/update_security.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(resolve(ROOT, p), 'utf8'));
-const SECURITY = read('data/security.json');
 const CANADA = read('data/canada-live.json');
+const COMMITTED = read('data/security.json');
 
-function terror(security, iso) {
-  return security.countries[iso].indicators.terrorism;
+/* The pure function is tested on a self-contained fixture so the assertions
+ * stay meaningful before and after data/security.json is refreshed. */
+function terrorNode(score, bonus, usMention, caMention, tier) {
+  return {
+    score, bonus, usMention, caMention, tier,
+    sources: [
+      { id: 'fcdo', score: tier },
+      { id: 'usState', mentionsTerrorism: usMention },
+      { id: 'canada', mentionsTerrorism: caMention }
+    ]
+  };
 }
-function canadaSource(ind) {
-  return ind.sources.find((s) => s.id === 'canada');
+function city(country, violence, terrorScore, natScore, corr, base) {
+  return {
+    country,
+    terrorism: { score: terrorScore, nationalScore: natScore, events: { violence, total: violence } },
+    unrest: { score: 1, nationalScore: 1 },
+    theft: { score: base, nationalScore: base, estimate: 'country', source: 'national' },
+    overall: {
+      score: base + corr, nationalBase: base, gdeltCorrection: corr,
+      components: { terrorism: terrorScore, unrest: 1, theft: base }
+    }
+  };
 }
+function fixture() {
+  return {
+    countries: {
+      SG: { indicators: { terrorism: terrorNode(2, 0, false, false, 2) } },
+      CN: { indicators: { terrorism: terrorNode(3, 1, true, true, 2) } },
+      TH: { indicators: { terrorism: terrorNode(4, 1, false, true, 3) } }
+    },
+    cities: {
+      'SG:singapore': city('SG', 0, 2, 2, 0, 1),
+      'SG:jurong': city('SG', 1, 3, 2, 1, 1),
+      'SG:changi': city('SG', 0, 2, 2, 0, 1),
+      'TH:bangkok': city('TH', 3, 5, 4, 1, 2)
+    }
+  };
+}
+function terror(security, iso) { return security.countries[iso].indicators.terrorism; }
+function canadaSource(ind) { return ind.sources.find((s) => s.id === 'canada'); }
 
 test('TERROR_BANDS match the update_security bands', () => {
   assert.deepEqual(TERROR_BANDS, [[1, 1], [3, 2], [6, 3]]);
+  assert.deepEqual(TERROR_BANDS, UPDATER_BANDS);
 });
 
 test('Singapore: live terrorism paragraph flips the flag and raises the national score 2 -> 3', () => {
-  const before = terror(SECURITY, 'SG');
+  const before = terror(fixture(), 'SG');
   assert.equal(before.caMention, false);
   assert.equal(before.usMention, false);
   assert.equal(before.score, 2);
-  assert.equal(typeof CANADA.countries.SG.excerpts.terrorism, 'string');
   assert.ok(CANADA.countries.SG.excerpts.terrorism.trim());
 
-  const out = refreshCanadaTerrorFlags(SECURITY, CANADA);
+  const out = refreshCanadaTerrorFlags(fixture(), CANADA);
   const after = terror(out, 'SG');
   assert.equal(after.caMention, true);
   assert.equal(canadaSource(after).mentionsTerrorism, true);
@@ -39,28 +75,31 @@ test('Singapore: live terrorism paragraph flips the flag and raises the national
   assert.equal(after.score, 3);
 
   for (const id of ['singapore', 'jurong', 'changi']) {
-    const city = out.cities['SG:' + id];
-    const old = SECURITY.cities['SG:' + id];
-    assert.equal(city.terrorism.nationalScore, 3, id + ' nationalScore');
-    assert.equal(city.terrorism.score, Math.max(1, Math.min(5, 3 + (
-      city.terrorism.events.violence >= 6 ? 3 : city.terrorism.events.violence >= 3 ? 2 :
-      city.terrorism.events.violence >= 1 ? 1 : 0))), id + ' city score by bands');
-    assert.equal(city.overall.components.terrorism, city.terrorism.score, id + ' component synced');
-    assert.equal(city.overall.gdeltCorrection,
-      (city.terrorism.score > 3 || city.unrest.score > city.unrest.nationalScore) ? 1 : 0, id + ' correction');
-    assert.equal(city.overall.score, Math.max(1, Math.min(5, city.overall.nationalBase + city.overall.gdeltCorrection)));
-    assert.deepEqual(city.unrest, old.unrest, id + ' unrest unchanged');
-    assert.deepEqual(city.theft, old.theft, id + ' theft unchanged');
+    const key = 'SG:' + id;
+    const cityNode = out.cities[key];
+    const old = fixture().cities[key];
+    assert.equal(cityNode.terrorism.nationalScore, 3, id + ' nationalScore');
+    assert.equal(cityNode.terrorism.score, Math.max(1, Math.min(5, 3 + (
+      cityNode.terrorism.events.violence >= 6 ? 3 : cityNode.terrorism.events.violence >= 3 ? 2 :
+      cityNode.terrorism.events.violence >= 1 ? 1 : 0))), id + ' city score by bands');
+    assert.equal(cityNode.overall.components.terrorism, cityNode.terrorism.score, id + ' component synced');
+    assert.equal(cityNode.overall.gdeltCorrection,
+      (cityNode.terrorism.score > 3 || cityNode.unrest.score > cityNode.unrest.nationalScore) ? 1 : 0,
+      id + ' correction');
+    assert.equal(cityNode.overall.score,
+      Math.max(1, Math.min(5, cityNode.overall.nationalBase + cityNode.overall.gdeltCorrection)));
+    assert.deepEqual(cityNode.unrest, old.unrest, id + ' unrest unchanged');
+    assert.deepEqual(cityNode.theft, old.theft, id + ' theft unchanged');
   }
 });
 
 test('China: null live excerpt clears the flag, but the unchanged US mention keeps the score', () => {
-  const before = terror(SECURITY, 'CN');
+  const before = terror(fixture(), 'CN');
   assert.equal(before.caMention, true);
   assert.equal(before.score, 3);
   assert.equal(CANADA.countries.CN.excerpts.terrorism, null);
 
-  const after = terror(refreshCanadaTerrorFlags(SECURITY, CANADA), 'CN');
+  const after = terror(refreshCanadaTerrorFlags(fixture(), CANADA), 'CN');
   assert.equal(after.caMention, false);
   assert.equal(canadaSource(after).mentionsTerrorism, false);
   assert.equal(after.usMention, true, 'US mention is unchanged');
@@ -70,29 +109,30 @@ test('China: null live excerpt clears the flag, but the unchanged US mention kee
 });
 
 test('Bangkok and every Thailand field stay untouched', () => {
-  const out = refreshCanadaTerrorFlags(SECURITY, CANADA);
-  assert.deepEqual(out.countries.TH, SECURITY.countries.TH);
-  assert.deepEqual(out.cities['TH:bangkok'], SECURITY.cities['TH:bangkok']);
-  for (const key of Object.keys(SECURITY.cities).filter((k) => k.startsWith('TH:'))) {
-    assert.deepEqual(out.cities[key], SECURITY.cities[key], key + ' unchanged');
-  }
+  const old = fixture();
+  const out = refreshCanadaTerrorFlags(old, CANADA);
+  assert.deepEqual(out.countries.TH, old.countries.TH);
+  assert.deepEqual(out.cities['TH:bangkok'], old.cities['TH:bangkok']);
 });
 
 test('only the expected fields change', () => {
-  const out = refreshCanadaTerrorFlags(SECURITY, CANADA);
-  const changedCountries = Object.keys(SECURITY.countries).filter(
-    (iso) => JSON.stringify(SECURITY.countries[iso]) !== JSON.stringify(out.countries[iso]));
+  const old = fixture();
+  const out = refreshCanadaTerrorFlags(old, CANADA);
+  const changedCountries = Object.keys(old.countries).filter(
+    (iso) => JSON.stringify(old.countries[iso]) !== JSON.stringify(out.countries[iso]));
   assert.deepEqual(changedCountries, ['SG', 'CN']);
-  const changedCities = Object.keys(SECURITY.cities).filter(
-    (key) => JSON.stringify(SECURITY.cities[key]) !== JSON.stringify(out.cities[key]));
+  const changedCities = Object.keys(old.cities).filter(
+    (key) => JSON.stringify(old.cities[key]) !== JSON.stringify(out.cities[key]));
   assert.deepEqual(changedCities.sort(), ['SG:changi', 'SG:jurong', 'SG:singapore']);
 });
 
 test('pure function leaves its inputs alone and running twice is idempotent', () => {
-  const before = JSON.stringify(SECURITY);
-  const once = refreshCanadaTerrorFlags(SECURITY, CANADA);
+  const input = fixture();
+  const before = JSON.stringify(input);
+  const once = refreshCanadaTerrorFlags(input, CANADA);
   const twice = refreshCanadaTerrorFlags(once, CANADA);
-  assert.equal(JSON.stringify(SECURITY), before, 'input security not mutated');
-  assert.equal(JSON.stringify(CANADA), JSON.stringify(read('data/canada-live.json')), 'input canada not mutated');
+  assert.equal(JSON.stringify(input), before, 'input security not mutated');
   assert.deepEqual(twice, once, 'second pass produces identical data');
+  // The committed snapshot is already fully refreshed.
+  assert.deepEqual(refreshCanadaTerrorFlags(COMMITTED, CANADA), COMMITTED);
 });

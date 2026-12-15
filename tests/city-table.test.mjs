@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
-  score, theftTier, evidenceCell, countrySection, sourceStatusSection,
+  score, theftTier, floorCell, evidenceCell, countrySection, sourceStatusSection,
   canadaCheckSection, canadaExpectedCode, buildTable,
   ROOT, DEFAULT_OUT, TIER, NOT_NAMED, CANADA_SCORE
 } from '../scripts/build_city_table.mjs';
@@ -55,7 +55,7 @@ test('countrySection has overall, three subscores, country tip and a city row pe
   assert.match(id, /盗抢：\d/);
   assert.match(id, /国家级「注意财物」提示/);
   assert.match(id, /gov\.uk\/foreign-travel-advice\/indonesia\/safety-and-security/);
-  assert.match(id, /\| 城市 \| 恐怖主义 \| 游行 \| 盗抢 \| 盗抢档位 \| 点名依据 \|/);
+  assert.match(id, /\| 城市 \| 恐怖主义 \| 游行 \| 盗抢 \| 盗抢档位 \| 点名依据 \| 是否因此规则上调 \|/);
   assert.match(id, /\| Bali \/ Denpasar \|.*\| 高发 \|/);
   assert.match(id, /高发/);
 });
@@ -141,4 +141,16 @@ test('buildTable includes the Canada audit even when the live snapshot is missin
   assert.match(md, /## 加拿大来源核对/);
   assert.match(md, /无法判定/);
   assert.match(md, /人工\/会话外核对结果/);
+});
+
+test('floorCell reports the raise with before/after scores, or no', () => {
+  assert.equal(floorCell({ floorApplied: true, preFloorScore: 3, score: 4 }), '是（原 3 → 现 4）');
+  assert.equal(floorCell({ floorApplied: false, preFloorScore: 3, score: 3 }), '否');
+  assert.equal(floorCell(null), '否');
+  const md = countrySection(SECURITY, MENTIONS, 'TH');
+  assert.match(md, /- 是否因此规则上调：/);
+  for (const line of md.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| 城市') &&
+    !l.startsWith('| ---'))) {
+    assert.match(line, /\| (否|是（原 \d → 现 \d）) \|$/, 'each city row ends with the floor column');
+  }
 });

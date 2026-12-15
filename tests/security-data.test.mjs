@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as sec from '../scripts/update_security.mjs';
+import { applyOverallFloorToSecurity } from '../scripts/apply_overall_floor.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = readFileSync(resolve(ROOT, 'scripts/update_security.mjs'), 'utf8');
@@ -111,31 +112,46 @@ test('terrorism heuristic: likelihood tiers, global boilerplate excluded, US/CA 
   assert.equal(DATA.meta.terrorismHeuristic.tiers.noSentence, 1);
 });
 
-test('country composite equals the median of the official sources (no upward adjustment)', () => {
+test('country composite applies the overall floor on top of the official median', () => {
   assert.equal(sec.clampScore(9), 5);
   assert.equal(sec.clampScore(-2), 1);
   for (const c of Object.values(DATA.countries)) {
-    const expected = sec.combineScores(c.overall.sources);
-    assert.equal(c.overall.score, expected.score, `${c.iso} composite vs official median`);
+    const med = sec.combineScores(c.overall.sources);
+    assert.equal(c.overall.baseScore, med.score, `${c.iso} baseScore vs official median`);
+    const floor = sec.applyOverallFloor(c.overall.baseScore, {
+      terrorism: c.indicators.terrorism.score,
+      unrest: c.indicators.unrest.score,
+      theft: c.indicators.theft.score
+    });
+    assert.equal(c.overall.score, floor.score, `${c.iso} floored composite`);
+    assert.equal(c.overall.preFloorScore, floor.preFloorScore, `${c.iso} preFloorScore`);
+    assert.equal(c.overall.floorApplied, floor.applied, `${c.iso} floorApplied`);
+    assert.equal(c.overall.floorItem, floor.item, `${c.iso} floorItem`);
+    assert.equal(c.overall.floorMax, floor.max, `${c.iso} floorMax`);
     assert.equal(c.overall.adjusted, undefined, `${c.iso} consistency uplift must be gone`);
     assert.equal(c.overall.maxSubscore, undefined, `${c.iso} consistency uplift must be gone`);
-    // theft and unrest are the country base, never keyword scores.
-    assert.equal(c.indicators.theft.score, c.overall.score, `${c.iso} theft`);
-    assert.equal(c.indicators.unrest.score, c.overall.score, `${c.iso} unrest`);
+    // theft and unrest stay at the country base; never keyword-scored or cascaded.
+    assert.equal(c.indicators.theft.score, c.overall.baseScore, `${c.iso} theft`);
+    assert.equal(c.indicators.unrest.score, c.overall.baseScore, `${c.iso} unrest`);
   }
   assert.equal(DATA.countries.VN.overall.score, 1);
-  assert.equal(DATA.countries.TH.overall.score, 2);
-  assert.equal(DATA.countries.PH.overall.score, 2);
+  assert.equal(DATA.countries.TH.overall.score, 3);
+  assert.equal(DATA.countries.PH.overall.score, 4);
 });
 
-test('city composite lies between the country base and country base + 1', () => {
+test('city composite applies the floor once on top of base + GDELT correction', () => {
   for (const city of Object.values(DATA.cities)) {
     const base = city.nationalBase;
     assert.ok(city.overall && city.overall.score >= 1 && city.overall.score <= 5);
-    assert.ok(city.overall.score >= base && city.overall.score <= Math.min(5, base + 1),
-      `${city.key} overall ${city.overall.score} outside [${base}, ${base + 1}]`);
     assert.ok([0, 1].includes(city.overall.gdeltCorrection), `${city.key} correction`);
-    assert.equal(city.overall.score, Math.max(1, Math.min(5, base + city.overall.gdeltCorrection)));
+    const floor = sec.applyOverallFloor(sec.clampScore(base + city.overall.gdeltCorrection),
+      city.overall.components);
+    assert.equal(city.overall.score, floor.score, `${city.key} floored composite`);
+    assert.equal(city.overall.preFloorScore, floor.preFloorScore, `${city.key} preFloorScore`);
+    assert.equal(city.overall.floorApplied, floor.applied, `${city.key} floorApplied`);
+    assert.equal(city.overall.floorItem, floor.item, `${city.key} floorItem`);
+    assert.equal(city.overall.floorMax, floor.max, `${city.key} floorMax`);
+    assert.ok(city.overall.score >= base, `${city.key} never below national base`);
     assert.equal(city.theft.score, base, `${city.key} theft is country base`);
     assert.equal(city.theft.estimate, 'country');
     assert.ok(city.unrest.score >= base && city.unrest.score <= Math.min(5, base + 1), `${city.key} unrest`);
@@ -291,4 +307,91 @@ test('buildNewsLinks splits sections, dedupes, caps at 3 and applies check resul
   assert.equal(pack.terrorism[0].status, 404);
   assert.equal(pack.terrorism[1].ok, false, 'non-html means check failed');
   assert.equal(pack.terrorism[2].ok, true, 'unchecked link stays visible');
+});
+
+test('applyOverallFloor: Bangkok 3->4, no-trigger, cap at 5, and tie order', () => {
+  // (a) Bangkok: pre 3, terrorism 5 -> 4.
+  assert.deepEqual(sec.applyOverallFloor(3, { terrorism: 5, unrest: 2, theft: 2 }),
+    { score: 4, applied: true, preFloorScore: 3, item: 'terrorism', max: 5 });
+  // (b) Highest sub-score - 1 <= original composite: unchanged, not applied.
+  assert.deepEqual(sec.applyOverallFloor(3, { terrorism: 4, unrest: 2, theft: 2 }),
+    { score: 3, applied: false, preFloorScore: 3, item: 'terrorism', max: 4 });
+  // (c) Cap at 5: max 5 with pre 5 stays 5; max 5 with pre 4 stays 4.
+  assert.deepEqual(sec.applyOverallFloor(5, { terrorism: 5, unrest: 1, theft: 1 }),
+    { score: 5, applied: false, preFloorScore: 5, item: 'terrorism', max: 5 });
+  assert.deepEqual(sec.applyOverallFloor(4, { terrorism: 5, unrest: 1, theft: 1 }),
+    { score: 4, applied: false, preFloorScore: 4, item: 'terrorism', max: 5 });
+  // Ties keep the terrorism -> unrest -> theft order for the item name.
+  assert.equal(sec.applyOverallFloor(1, { terrorism: 3, unrest: 3, theft: 3 }).item, 'terrorism');
+  assert.equal(sec.applyOverallFloor(1, { unrest: 3, theft: 3 }).item, 'unrest');
+});
+
+test('applyOverallFloorToSecurity is idempotent and never cascades', () => {
+  const sample = {
+    countries: {
+      TH: {
+        overall: { baseScore: 2, score: 2 },
+        indicators: { terrorism: { score: 4 }, unrest: { score: 2 }, theft: { score: 2 } }
+      },
+      VN: {
+        overall: { baseScore: 1, score: 1 },
+        indicators: { terrorism: { score: 2 }, unrest: { score: 1 }, theft: { score: 1 } }
+      }
+    },
+    cities: {
+      'TH:bangkok': {
+        overall: { nationalBase: 2, gdeltCorrection: 1, score: 3, components: { terrorism: 5, unrest: 2, theft: 2 } }
+      }
+    }
+  };
+  const once = applyOverallFloorToSecurity(sample);
+  assert.equal(once.countries.TH.overall.score, 3);
+  assert.equal(once.countries.TH.overall.floorApplied, true);
+  assert.equal(once.countries.TH.overall.preFloorScore, 2);
+  assert.equal(once.countries.VN.overall.score, 1);
+  assert.equal(once.countries.VN.overall.floorApplied, false);
+  assert.equal(once.cities['TH:bangkok'].overall.nationalBase, 2, 'city base is not the raised country score');
+  assert.equal(once.cities['TH:bangkok'].overall.preFloorScore, 3);
+  assert.equal(once.cities['TH:bangkok'].overall.score, 4);
+  assert.equal(once.countries.TH.indicators.unrest.score, 2, 'unrest subscore not cascaded');
+  assert.equal(sample.countries.TH.overall.score, 2, 'input not mutated');
+  assert.deepEqual(applyOverallFloorToSecurity(once), once, 'second pass is identical');
+});
+
+test('assemble applies the floor once per layer without cascading the country score into cities', () => {
+  const national = {
+    countries: {
+      TH: {
+        iso: 'TH', name: 'Thailand',
+        overall: { sources: [{ id: 'fcdo', score: 2 }, { id: 'usState', score: 2 }, { id: 'canada', score: 2 }] },
+        indicators: {
+          terrorism: {
+            score: 4, tier: 3, sentence: 'Terrorists are likely to attack in Thailand.',
+            usMention: false, caMention: true, sources: []
+          },
+          unrest: { sources: [] }, theft: { sources: [] }
+        }
+      }
+    },
+    status: {}
+  };
+  const gdelt = {
+    cities: {
+      'TH:bangkok': {
+        country: 'TH', siteId: 'th', id: 'bangkok', name: 'Bangkok', lat: 13.7, lon: 100.5,
+        gdelt: { events: { protest: 0, riot: 0, violence: 3 }, matchedEvents: 10 }
+      }
+    },
+    stats: {}
+  };
+  const snap = sec.assemble(national, gdelt, {}, []);
+  assert.equal(snap.countries.TH.overall.baseScore, 2);
+  assert.equal(snap.countries.TH.overall.score, 3, 'max(2, 4-1)');
+  assert.equal(snap.countries.TH.overall.floorApplied, true);
+  assert.equal(snap.countries.TH.indicators.unrest.score, 2, 'country unrest not cascaded');
+  const city = snap.cities['TH:bangkok'];
+  assert.equal(city.nationalBase, 2, 'city base comes from baseScore, not the raised overall.score');
+  assert.equal(city.overall.preFloorScore, 3, '2 + one GDELT correction');
+  assert.equal(city.overall.score, 4, 'max(3, 5-1)');
+  assert.equal(city.overall.floorApplied, true);
 });

@@ -45,6 +45,12 @@ function cell(text) {
   return String(text == null ? '' : text).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
 }
 
+/** Overall floor marker shared by the country line and each city column. */
+function floorCell(overall) {
+  const o = overall || {};
+  return o.floorApplied ? `是（原 ${score(o.preFloorScore)} → 现 ${score(o.score)}）` : '否';
+}
+
 /** Naming evidence for one city: source name + human-facing link + verbatim
  * English sentence, or NOT_NAMED when the city was not officially named. */
 function evidenceCell(mentions, cityKey) {
@@ -66,6 +72,7 @@ function countrySection(security, mentions, iso) {
     `## ${country.name || iso}（${iso}）`,
     '',
     `- 国家综合分：${overall}`,
+    `- 是否因此规则上调：${floorCell(country.overall)}`,
     `- 恐怖主义：${score(ind.terrorism && ind.terrorism.score)}`,
     `- 游行：${score(ind.unrest && ind.unrest.score)}`,
     `- 盗抢：${score(ind.theft && ind.theft.score)}`,
@@ -86,14 +93,14 @@ function countrySection(security, mentions, iso) {
   lines.push('');
 
   const cities = Object.keys(security.cities || {}).filter((key) => security.cities[key].country === iso);
-  lines.push('| 城市 | 恐怖主义 | 游行 | 盗抢 | 盗抢档位 | 点名依据 |');
-  lines.push('| --- | --- | --- | --- | --- | --- |');
+  lines.push('| 城市 | 恐怖主义 | 游行 | 盗抢 | 盗抢档位 | 点名依据 | 是否因此规则上调 |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- |');
   cities.forEach((key) => {
     const c = security.cities[key];
     const tier = TIER[theftTier(key, c, mentions)];
     lines.push(`| ${cell(c.name || key)} | ${score(c.terrorism && c.terrorism.score)} | ` +
       `${score(c.unrest && c.unrest.score)} | ${score(c.theft && c.theft.score)} | ${tier} | ` +
-      `${cell(evidenceCell(mentions, key))} |`);
+      `${cell(evidenceCell(mentions, key))} | ${floorCell(c.overall)} |`);
   });
   lines.push('');
   return lines.join('\n') + '\n';
@@ -235,7 +242,7 @@ function main() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
 
 export {
-  score, theftTier, cell, evidenceCell, countrySection,
+  score, theftTier, cell, floorCell, evidenceCell, countrySection,
   sourceStatusSection, canadaCheckSection, canadaExpectedCode, buildTable
 };
 export { ROOT, DEFAULT_OUT, SOURCE_NAMES, TIER, NOT_NAMED, CANADA_SCORE };

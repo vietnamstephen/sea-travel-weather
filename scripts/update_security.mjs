@@ -384,8 +384,25 @@ export function scoreOr1(n) {
   return typeof n === 'number' && Number.isFinite(n) ? clampScore(n) : 1;
 }
 
-/* No consistency uplift: overall scores are never raised above their source
- * median. The former reconcileOverall() rule was removed by PM decision. */
+/* Overall floor (Stephen 12:51): the composite is max(original, highest
+ * sub-score - 1), capped at 5. Ties pick the first of terrorism/unrest/theft.
+ * Applied once at the very end for country and city composites separately;
+ * sub-scores and national bases are never cascaded upwards. */
+export const OVERALL_KEYS = ['terrorism', 'unrest', 'theft'];
+export const OVERALL_FLOOR_RULE = 'overall = max(base, highest of terrorism/unrest/theft - 1), capped at 5';
+export const CITY_OVERALL_FLOOR_RULE = 'city overall = max(national base + GDELT correction, highest component - 1), capped at 5';
+
+export function applyOverallFloor(preScore, subscores) {
+  const pre = clampScore(preScore);
+  let item = OVERALL_KEYS[0], max = 0;
+  for (const key of OVERALL_KEYS) {
+    const value = scoreOr1(subscores && subscores[key]);
+    if (value > max) { max = value; item = key; }
+  }
+  const floored = Math.min(5, max - 1);
+  const score = Math.min(5, Math.max(pre, floored));
+  return { score, applied: score > pre, preFloorScore: pre, item, max };
+}
 
 export function loadSiteCountries(root = ROOT) {
   const code = readFileSync(resolve(root, 'js/data.js'), 'utf8');
@@ -981,13 +998,30 @@ export function assemble(national, gdelt, opts, siteCountries) {
       tn.method = 'terrorismHeuristic';
       tn.rule = 'FCDO wording tier (very likely 4 / likely 3 / cannot be ruled out 2 / none 1) + at most +1 when US or Canada mentions terrorism';
     }
+    // Overall floor, applied once to the country composite only. The base
+    // (official median) stays untouched and is never cascaded into sub-scores.
+    const floor = applyOverallFloor(base, {
+      terrorism: tn && tn.score,
+      unrest: ind.unrest && ind.unrest.score,
+      theft: ind.theft && ind.theft.score
+    });
+    if (n.overall) {
+      n.overall.score = floor.score;
+      n.overall.preFloorScore = floor.preFloorScore;
+      n.overall.floorApplied = floor.applied;
+      n.overall.floorItem = floor.item;
+      n.overall.floorMax = floor.max;
+      n.overall.rule = OVERALL_FLOOR_RULE;
+    }
   }
 
   const cities = {};
   for (const [key, c] of Object.entries(gdelt.cities)) {
     const nc = national.countries[c.country] || { overall: {}, indicators: {} };
     const ind = nc.indicators || {};
-    const nationalBase = scoreOr1(nc.overall && nc.overall.score);
+    // The city base is the official median (baseScore), never the country's
+    // already-floored overall.score, so the rule is never applied twice.
+    const nationalBase = scoreOr1(nc.overall && nc.overall.baseScore);
     const natTerror = scoreOr1(ind.terrorism && ind.terrorism.score);
     const natUnrest = scoreOr1(ind.unrest && ind.unrest.score);
     const e = c.gdelt.events;
@@ -1000,7 +1034,9 @@ export function assemble(national, gdelt, opts, siteCountries) {
     const cityTheft = nationalBase;
     // One GDELT correction of 0 or +1, applied once to the city composite.
     const gdeltCorrection = (cityUnrest > natUnrest || cityTerror > natTerror) ? 1 : 0;
-    const cityOverall = clampScore(nationalBase + gdeltCorrection);
+    const cityFloor = applyOverallFloor(clampScore(nationalBase + gdeltCorrection),
+      { terrorism: cityTerror, unrest: cityUnrest, theft: cityTheft });
+    const cityOverall = cityFloor.score;
 
     cities[key] = {
       key, country: c.country, siteId: c.siteId, id: c.id, name: c.name,
@@ -1023,7 +1059,11 @@ export function assemble(national, gdelt, opts, siteCountries) {
         score: cityOverall,
         nationalBase, gdeltCorrection,
         components: { terrorism: cityTerror, unrest: cityUnrest, theft: cityTheft },
-        rule: 'country base + GDELT correction (0 or +1); clamped 1-5'
+        rule: CITY_OVERALL_FLOOR_RULE,
+        preFloorScore: cityFloor.preFloorScore,
+        floorApplied: cityFloor.applied,
+        floorItem: cityFloor.item,
+        floorMax: cityFloor.max
       },
       sampleInsufficient,
       partial: !!(nc.overall && nc.overall.partial),

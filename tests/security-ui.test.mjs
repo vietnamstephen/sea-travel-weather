@@ -378,7 +378,7 @@ test('FCDO raw sentence is quoted verbatim in English in every language', () => 
 test('scoring-detail i18n keys are complete in five languages and the zh-only pack', () => {
   const keys = [
     'security.expandAria', 'security.sourceUpdated', 'security.used', 'security.summaryPrefix',
-    'security.summaryPartial', 'security.summaryOverall', 'security.overallRule',
+    'security.summaryPartial', 'security.summaryOverall', 'security.overallRule', 'security.floorNote',
     'security.terrorRule', 'security.baseRule', 'security.tier', 'security.bonus',
     'security.summaryTerror', 'security.summaryBase', 'security.nationalScore',
     'security.components', 'security.nationalBase', 'security.gdeltCorrection',
@@ -624,4 +624,48 @@ test('news link stamps render as fixed UTC text in every language', () => {
   // The two specifically required pages.
   assert.match(F.renderCityPanel(data, key, (k) => FULL.t(k, 'zh'), 'zh', MENTIONS), /2026-11-05 06:00 UTC/);
   assert.match(F.renderCityPanel(data, key, t, 'en', MENTIONS), /2026-11-05 06:00 UTC/);
+});
+
+test('floor note appears only when the composite was raised, in Chinese and English', () => {
+  const data = JSON.parse(JSON.stringify(DATA));
+  for (const node of [data.countries.TH.overall, data.cities['TH:bangkok'].overall]) {
+    node.floorApplied = true;
+    node.floorItem = 'terrorism';
+    node.floorMax = 5;
+    node.score = 4;
+  }
+  const expected = {
+    zh: '因恐怖主义单项为 5，综合等级上调至 4',
+    en: 'Because Terrorism is rated 5, the overall level is raised to 4'
+  };
+  for (const lang of ['zh', 'en']) {
+    const tt = (k) => FULL.t(k, lang);
+    const countryHtml = F.renderCountryPanel(data, 'TH', tt, lang, null);
+    const cityHtml = F.renderCityPanel(data, 'TH:bangkok', tt, lang, MENTIONS);
+    assert.ok(countryHtml.includes(expected[lang]), `${lang} country floor note`);
+    assert.ok(cityHtml.includes(expected[lang]), `${lang} city floor note`);
+    assert.equal((countryHtml.match(/class="sec-floor-note"/g) || []).length, 1);
+    assert.equal((cityHtml.match(/class="sec-floor-note"/g) || []).length, 1);
+  }
+
+  // Not raised: no note on any language page.
+  const plain = JSON.parse(JSON.stringify(DATA));
+  plain.countries.VN.overall.floorApplied = false;
+  plain.cities['VN:hcm'].overall.floorApplied = false;
+  for (const lang of LANGS) {
+    const tt = (k) => FULL.t(k, lang);
+    assert.doesNotMatch(F.renderCountryPanel(plain, 'VN', tt, lang, null), /sec-floor-note/, lang);
+    assert.doesNotMatch(F.renderCityPanel(plain, 'VN:hcm', tt, lang, MENTIONS), /sec-floor-note/, lang);
+  }
+});
+
+test('overall rule and city summary i18n text describe the new floor rule', () => {
+  for (const lang of LANGS) {
+    assert.match(FULL.t('security.overallRule', lang), /max\(/);
+    assert.match(FULL.t('security.summaryCityOverall', lang), /[-−]/);
+  }
+  assert.match(FULL.t('security.overallRule', 'zh'), /最高单项/);
+  assert.match(FULL.t('security.overallRule', 'en'), /highest sub-score/);
+  assert.match(FULL.t('security.floorNote', 'zh'), /上调至 \{to\}/);
+  assert.match(FULL.t('security.floorNote', 'en'), /raised to \{to\}/);
 });
