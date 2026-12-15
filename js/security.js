@@ -105,9 +105,26 @@
     items.forEach(function (n) {
       html += '<li><a href="' + esc(n.url) + '" target="_blank" rel="noopener noreferrer">' +
         esc(n.url) + '</a>' + (n.stamp ? ' <span class="sec-news-stamp">' +
-        esc(fmtDate(n.stamp, lang)) + '</span>' : '') + '</li>';
+        esc(fmtNewsStamp(n.stamp)) + '</span>' : '') + '</li>';
     });
     return html + '</ul></div>';
+  }
+
+  /* GDELT news stamps are UTC instants, not localized dates. Render them in a
+   * single fixed format on every language page: YYYY-MM-DD HH:MM UTC. Accepts
+   * YYYYMMDDHHMMSS plus the T/colon variants. Unparseable input is shown as-is. */
+  function fmtNewsStamp(stamp) {
+    var raw = String(stamp == null ? '' : stamp);
+    // YYYYMMDDHHMMSS, or the same instant with T/colon separators and Z suffix.
+    if (!/^\d{8}(?:\d{6}|[Tt]\d{2}:?\d{2}:?\d{2}[Zz]?)$/.test(raw)) return raw;
+    var s = raw.replace(/[Tt:Zz]/g, '');
+    var y = Number(s.slice(0, 4)), mo = Number(s.slice(4, 6)), d = Number(s.slice(6, 8));
+    var hh = Number(s.slice(8, 10)), mm = Number(s.slice(10, 12));
+    var dt = new Date(Date.UTC(y, mo - 1, d, hh, mm));
+    if (isNaN(dt.getTime()) || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 ||
+        dt.getUTCDate() !== d || dt.getUTCHours() !== hh || dt.getUTCMinutes() !== mm) return raw;
+    return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) + ' ' +
+      s.slice(8, 10) + ':' + s.slice(10, 12) + ' UTC';
   }
 
   function fmtDate(iso, lang) {

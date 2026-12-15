@@ -597,3 +597,31 @@ test('city news links hide ok===false, reject non-http and carry the disclaimer'
     'no news block for unrest (empty) or theft');
   assert.ok(SRC.includes("loadJson('data/canada-live.json')"), 'runtime loads the Canada snapshot');
 });
+
+test('news link stamps render as fixed UTC text in every language', () => {
+  assert.equal(F.fmtNewsStamp('20261105060000'), '2026-11-05 06:00 UTC');
+  assert.equal(F.fmtNewsStamp('20261105T06:00:00Z'), '2026-11-05 06:00 UTC');
+  assert.equal(F.fmtNewsStamp('20261105T060000Z'), '2026-11-05 06:00 UTC');
+  assert.equal(F.fmtNewsStamp('not-a-stamp'), 'not-a-stamp');
+  assert.equal(F.fmtNewsStamp('20261305060000'), '20261305060000', 'invalid date shown as-is');
+
+  const data = JSON.parse(JSON.stringify(DATA));
+  const key = 'SG:jurong';
+  data.cities[key].newsLinks = {
+    terrorism: [
+      { url: 'https://news.example/a', stamp: '20261105060000', ok: true },
+      { url: 'https://news.example/b', stamp: '20261105T06:00:00Z', ok: true },
+      { url: 'https://news.example/c', stamp: 'not-a-stamp', ok: true }
+    ],
+    unrest: []
+  };
+  for (const lang of LANGS) {
+    const html = F.renderCityPanel(data, key, (k) => FULL.t(k, lang), lang, MENTIONS);
+    assert.equal((html.match(/2026-11-05 06:00 UTC/g) || []).length, 2, `UTC stamp count in ${lang}`);
+    assert.match(html, /not-a-stamp/, `unparseable stamp shown as-is in ${lang}`);
+    assert.doesNotMatch(html, /Nov 5, 2026|2026年11月5日/, `no localized date in ${lang}`);
+  }
+  // The two specifically required pages.
+  assert.match(F.renderCityPanel(data, key, (k) => FULL.t(k, 'zh'), 'zh', MENTIONS), /2026-11-05 06:00 UTC/);
+  assert.match(F.renderCityPanel(data, key, t, 'en', MENTIONS), /2026-11-05 06:00 UTC/);
+});
