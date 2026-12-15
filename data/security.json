@@ -1180,16 +1180,16 @@
       },
       "indicators": {
         "terrorism": {
-          "score": 2,
+          "score": 3,
           "partial": false,
           "used": 3,
           "total": 3,
           "method": "terrorismHeuristic",
           "base": 2,
           "sentence": "Terrorism in Singapore Terrorist attacks in Singapore cannot be ruled out.",
-          "bonus": 0,
+          "bonus": 1,
           "usMention": false,
-          "caMention": false,
+          "caMention": true,
           "sources": [
             {
               "id": "fcdo",
@@ -1219,7 +1219,7 @@
               "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-SG.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
-              "mentionsTerrorism": false
+              "mentionsTerrorism": true
             }
           ],
           "tier": 2,
@@ -2028,7 +2028,7 @@
           "sentence": "Terrorism in China Terrorist attacks in China cannot be ruled out.",
           "bonus": 1,
           "usMention": true,
-          "caMention": true,
+          "caMention": false,
           "sources": [
             {
               "id": "fcdo",
@@ -2058,7 +2058,7 @@
               "score": null,
               "url": "https://data.international.gc.ca/travel-voyage/countries/cta-cap-CN.json",
               "fetchedAt": "2026-12-14T16:49:18.576Z",
-              "mentionsTerrorism": true
+              "mentionsTerrorism": false
             }
           ],
           "tier": 2,
@@ -3965,8 +3965,8 @@
         "source": "national"
       },
       "terrorism": {
-        "score": 2,
-        "nationalScore": 2,
+        "score": 3,
+        "nationalScore": 3,
         "bands": [
           [
             1,
@@ -3998,7 +3998,7 @@
         "nationalBase": 1,
         "gdeltCorrection": 0,
         "components": {
-          "terrorism": 2,
+          "terrorism": 3,
           "unrest": 1,
           "theft": 1
         },
@@ -4044,8 +4044,8 @@
         "source": "national"
       },
       "terrorism": {
-        "score": 3,
-        "nationalScore": 2,
+        "score": 4,
+        "nationalScore": 3,
         "bands": [
           [
             1,
@@ -4077,7 +4077,7 @@
         "nationalBase": 1,
         "gdeltCorrection": 1,
         "components": {
-          "terrorism": 3,
+          "terrorism": 4,
           "unrest": 1,
           "theft": 1
         },
@@ -4131,8 +4131,8 @@
         "source": "national"
       },
       "terrorism": {
-        "score": 2,
-        "nationalScore": 2,
+        "score": 3,
+        "nationalScore": 3,
         "bands": [
           [
             1,
@@ -4164,7 +4164,7 @@
         "nationalBase": 1,
         "gdeltCorrection": 0,
         "components": {
-          "terrorism": 2,
+          "terrorism": 3,
           "unrest": 1,
           "theft": 1
         },
