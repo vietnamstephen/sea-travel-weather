@@ -13,7 +13,9 @@ const START = '/* security-ui:pure:start';
 const END = '/* security-ui:pure:end */';
 const from = SRC.indexOf(START), to = SRC.indexOf(END) + END.length;
 assert.ok(from >= 0 && to > from, 'security-ui pure markers must exist');
-const ctx = {};
+/* URL is a browser global (used by newsDomain), so provide it in the sandbox
+ * just as the page would. */
+const ctx = { URL };
 vm.runInNewContext(SRC.slice(from, to), ctx);
 const F = ctx;
 
@@ -617,13 +619,20 @@ test('news link stamps render as fixed UTC text in every language', () => {
   };
   for (const lang of LANGS) {
     const html = F.renderCityPanel(data, key, (k) => FULL.t(k, lang), lang, MENTIONS);
-    assert.equal((html.match(/2026-11-05 06:00 UTC/g) || []).length, 2, `UTC stamp count in ${lang}`);
-    assert.match(html, /not-a-stamp/, `unparseable stamp shown as-is in ${lang}`);
+    // Rule change: the full UTC time is no longer visible link text; it now
+    // lives in the stamp span's title attribute.
+    assert.equal((html.match(/title="2026-11-05 06:00 UTC"/g) || []).length, 2,
+      `UTC stamp title count in ${lang}`);
+    assert.ok(html.replace(/<[^>]*>/g, '').includes('news.example · 2026-11-05'),
+      `domain and date visible in ${lang}`);
+    assert.doesNotMatch(html, /not-a-stamp/, `unparseable stamp no longer shown in ${lang}`);
     assert.doesNotMatch(html, /Nov 5, 2026|2026年11月5日/, `no localized date in ${lang}`);
   }
-  // The two specifically required pages.
-  assert.match(F.renderCityPanel(data, key, (k) => FULL.t(k, 'zh'), 'zh', MENTIONS), /2026-11-05 06:00 UTC/);
-  assert.match(F.renderCityPanel(data, key, t, 'en', MENTIONS), /2026-11-05 06:00 UTC/);
+  // The two specifically required pages: full UTC time in the title attribute.
+  assert.match(F.renderCityPanel(data, key, (k) => FULL.t(k, 'zh'), 'zh', MENTIONS),
+    /title="2026-11-05 06:00 UTC"/);
+  assert.match(F.renderCityPanel(data, key, t, 'en', MENTIONS),
+    /title="2026-11-05 06:00 UTC"/);
 });
 
 test('floor note appears only when the composite was raised, in Chinese and English', () => {
@@ -668,4 +677,65 @@ test('overall rule and city summary i18n text describe the new floor rule', () =
   assert.match(FULL.t('security.overallRule', 'en'), /highest sub-score/);
   assert.match(FULL.t('security.floorNote', 'zh'), /上调至 \{to\}/);
   assert.match(FULL.t('security.floorNote', 'en'), /raised to \{to\}/);
+});
+
+/* ---- YETU-LINK-01 fourth round: news link text = source domain + date ---- */
+
+test('newsDomain extracts the registrable domain and falls back on bad URLs', () => {
+  assert.equal(F.newsDomain('https://en.tempo.co/some/path'), 'tempo.co');
+  assert.equal(F.newsDomain('https://www.bangkokpost.com/thailand/general/3348901/x'), 'bangkokpost.com');
+  assert.equal(F.newsDomain('https://www.thejakartapost.com/news/2026/11/05/x'), 'thejakartapost.com');
+  assert.equal(F.newsDomain('https://www.businesstimes.com.sg/international/x'), 'businesstimes.com.sg');
+  assert.equal(F.newsDomain('https://www.bbc.co.uk/news/x'), 'bbc.co.uk');
+  assert.equal(F.newsDomain('https://news.newswit.com/en/x'), 'newswit.com');
+  assert.equal(F.newsDomain('not-a-url'), 'not-a-url', 'unparseable URL falls back verbatim');
+  assert.equal(F.newsDomain('https://example.com:8080/a/b'), 'example.com', 'port ignored');
+  assert.equal(F.newsDomain('https://WWW.BangkokPost.COM/thailand/general/x'), 'bangkokpost.com', 'host lowercased');
+});
+
+test('news link text is the source domain, not the full URL; href is unchanged', () => {
+  const url = 'https://www.bangkokpost.com/thailand/general/3348901/pak-kret-policeman-shunted-after-assault-complaint';
+  const data = JSON.parse(JSON.stringify(DATA));
+  data.cities['TH:bangkok'].newsLinks = {
+    terrorism: [{ url: url, stamp: '20261105060000', ok: true }],
+    unrest: []
+  };
+  const html = F.renderCityPanel(data, 'TH:bangkok', t, 'en', MENTIONS);
+  assert.ok(html.includes('href="' + F.esc(url) + '"'), 'href still the original URL');
+  const texts = [...html.matchAll(/<a href="[^"]*"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+  assert.ok(texts.includes('bangkokpost.com'), 'link text is the domain');
+  assert.ok(texts.every((txt) => !txt.includes('/')), 'no URL path appears as link text');
+  assert.match(html,
+    /<\/a><span class="sec-news-stamp" title="2026-11-05 06:00 UTC"> · 2026-11-05<\/span>/);
+});
+
+test('visible news text is "domain · date" on every language page', () => {
+  for (const lang of LANGS) {
+    const html = F.renderCityPanel(DATA, 'TH:bangkok', (k) => FULL.t(k, lang), lang, MENTIONS);
+    assert.ok(html.replace(/<[^>]*>/g, '').includes('bangkokpost.com · 2026-11-05'),
+      `${lang} visible news text`);
+    const linkTexts = [...html.matchAll(/<a href="[^"]*"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
+    assert.ok(linkTexts.includes('bangkokpost.com'), `${lang} link text is the domain`);
+    assert.ok(linkTexts.every((txt) => !txt.includes('/')), `${lang} no URL path in link text`);
+  }
+});
+
+test('unparseable stamp shows only the domain with no dangling middle dot', () => {
+  const data = JSON.parse(JSON.stringify(DATA));
+  data.cities['TH:bangkok'].newsLinks = {
+    terrorism: [{ url: 'https://www.bangkokpost.com/thailand/general/x', stamp: 'not-a-stamp', ok: true }],
+    unrest: []
+  };
+  const html = F.renderCityPanel(data, 'TH:bangkok', t, 'en', MENTIONS);
+  const news = html.match(/<div class="sec-news-links">[\s\S]*?<\/ul><\/div>/);
+  assert.ok(news, 'news block exists');
+  assert.match(news[0], />bangkokpost\.com<\/a>/);
+  assert.doesNotMatch(news[0], / · /, 'no middle dot when the stamp cannot be parsed');
+  assert.doesNotMatch(news[0], /sec-news-stamp/, 'no stamp span at all');
+});
+
+test('news link CSS wraps only when needed', () => {
+  const css = read('css/security.css');
+  assert.match(css, /\.sec-news-links a\{[^}]*overflow-wrap:anywhere/);
+  assert.doesNotMatch(css, /\.sec-news-links a\{[^}]*word-break:break-all/);
 });

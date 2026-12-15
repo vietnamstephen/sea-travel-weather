@@ -103,9 +103,16 @@
     var html = '<div class="sec-news-links"><div class="sec-news-note">' +
       esc(t('security.newsReportsNote')) + '</div><ul>';
     items.forEach(function (n) {
+      var domain = newsDomain(n.url);
+      // The visible stamp is the UTC date only; the full UTC time moves into
+      // the title so it stays available without stretching the link text.
+      var full = n.stamp ? fmtNewsStamp(n.stamp) : '';
+      var date = /^\d{4}-\d{2}-\d{2}/.test(full) ? full.slice(0, 10) : '';
+      var tail = date
+        ? '<span class="sec-news-stamp" title="' + esc(full) + '"> · ' + date + '</span>'
+        : '';
       html += '<li><a href="' + esc(n.url) + '" target="_blank" rel="noopener noreferrer">' +
-        esc(n.url) + '</a>' + (n.stamp ? ' <span class="sec-news-stamp">' +
-        esc(fmtNewsStamp(n.stamp)) + '</span>' : '') + '</li>';
+        esc(domain) + '</a>' + tail + '</li>';
     });
     return html + '</ul></div>';
   }
@@ -113,6 +120,27 @@
   /* GDELT news stamps are UTC instants, not localized dates. Render them in a
    * single fixed format on every language page: YYYY-MM-DD HH:MM UTC. Accepts
    * YYYYMMDDHHMMSS plus the T/colon variants. Unparseable input is shown as-is. */
+  /* Registrable domain for a news link: strip a leading "www.", then keep the
+   * last two labels, or the last three when a generic second-level label
+   * (co/com/org/net/gov/edu/ac) sits before a two-letter country suffix.
+   * Unparseable input falls back to the original text verbatim. */
+  function newsDomain(url) {
+    var raw = String(url == null ? '' : url);
+    var host;
+    try { host = new URL(raw).hostname; } catch (e) { return raw; }
+    host = host.toLowerCase();
+    if (host.slice(0, 4) === 'www.') host = host.slice(4);
+    var labels = host.split('.').filter(Boolean);
+    if (!labels.length) return raw;
+    var n = labels.length;
+    var generic = { co: 1, com: 1, org: 1, net: 1, gov: 1, edu: 1, ac: 1 };
+    if (n >= 3 && generic[labels[n - 2]] && /^[a-z]{2}$/.test(labels[n - 1])) {
+      return labels.slice(-3).join('.');
+    }
+    if (n >= 2) return labels.slice(-2).join('.');
+    return labels[0];
+  }
+
   function fmtNewsStamp(stamp) {
     var raw = String(stamp == null ? '' : stamp);
     // YYYYMMDDHHMMSS, or the same instant with T/colon separators and Z suffix.

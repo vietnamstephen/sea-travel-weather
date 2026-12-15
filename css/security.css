@@ -80,7 +80,7 @@ details[open]>summary .sec-caret{transform:rotate(180deg)}
 .sec-news-links{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
 .sec-news-note{font-size:11px;font-weight:700;color:var(--sub);margin-bottom:4px}
 .sec-news-links ul{margin:0;padding-left:18px;line-height:1.7;font-size:12px}
-.sec-news-links a{color:#1c4f9c;text-decoration:underline;word-break:break-all}
+.sec-news-links a{color:#1c4f9c;text-decoration:underline;overflow-wrap:anywhere}
 .sec-news-stamp{font-size:11px;color:var(--muted)}
 @media (min-width:680px){
   .sec-scores{grid-template-columns:repeat(3,1fr)}
